@@ -57,12 +57,12 @@ export const BRANDS: Record<BrandId, BrandConfig> = {
     description:
       "Sıcak krem ve karamel tonlarında seçkin hakiki deri işçiliği. Gündüzden geceye uzanan kusursuz silüetler ve zamansız çanta tasarımları.",
     logo: "/logos/brownie-bag-logo.png",
-    bg: "#F9F2E7",
-    surface: "#F1E6D6",
-    text: "#47190E",
+    bg: "#FBF5EC",
+    surface: "#F3E8D8",
+    text: "#5C3A21",
     accent: "#B48349",
-    muted: "#7D5A47",
-    border: "rgba(71, 25, 14, 0.14)",
+    muted: "#876347",
+    border: "rgba(107, 68, 35, 0.16)",
     isDark: false,
     allCategoryLabel: "Tüm Çantalar",
     categories: [
