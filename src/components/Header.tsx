@@ -16,8 +16,9 @@ interface HeaderProps {
 
 export function Header({ brand, onBrandSwitch }: HeaderProps) {
   const router = useRouter();
-  const { settings, cartCount, setIsCartOpen, setActiveBrand } = useStore();
-  const theme = BRANDS[brand];
+  const { settings, cartCount, setIsCartOpen, setActiveBrand, layout, getBrandTheme } =
+    useStore();
+  const theme = getBrandTheme(brand);
 
   const handleSwitch = (target: BrandId) => {
     if (target === brand) return;
@@ -41,7 +42,7 @@ export function Header({ brand, onBrandSwitch }: HeaderProps) {
       }}
     >
       {/* Top Announcement Bar */}
-      {settings.announcementText && (
+      {layout.showAnnouncementBar && settings.announcementText && (
         <div
           className="px-4 py-1.5 text-center text-[11px] sm:text-xs tracking-[0.14em] uppercase font-medium transition-colors duration-500"
           style={{
@@ -57,7 +58,13 @@ export function Header({ brand, onBrandSwitch }: HeaderProps) {
       )}
 
       {/* Main Navigation Row */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-3">
+      <div
+        className="mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3"
+        style={{
+          maxWidth: `${layout.containerMaxWidth}px`,
+          height: `${layout.headerHeight}px`,
+        }}
+      >
         {/* Left: Split-Screen Home Button + Brand Logo */}
         <div className="flex items-center gap-3 min-w-0">
           <Link
@@ -77,8 +84,9 @@ export function Header({ brand, onBrandSwitch }: HeaderProps) {
             className="flex items-center gap-2.5 group shrink-0"
           >
             <div
-              className="h-10 sm:h-12 w-24 sm:w-28 rounded-lg overflow-hidden flex items-center justify-center p-1 transition-transform duration-300 group-hover:scale-[1.02]"
+              className="h-10 sm:h-12 rounded-lg overflow-hidden flex items-center justify-center p-1 transition-transform duration-300 group-hover:scale-[1.02]"
               style={{
+                width: `${layout.logoWidth}px`,
                 backgroundColor: theme.bg,
                 border: `1px solid ${theme.border}`,
               }}

@@ -12,12 +12,54 @@ import {
   where,
 } from "firebase/firestore";
 import { db, isFirebaseConfigured } from "./firebase";
-import { Order, OrderStatus, PaymentStatus, Product, StoreSettings } from "@/types";
-import { DEFAULT_SETTINGS, SEED_PRODUCTS } from "./seedData";
+import {
+  AdminUser,
+  DiscountCoupon,
+  Order,
+  OrderStatus,
+  PaymentStatus,
+  Product,
+  StoreSettings,
+} from "@/types";
+import {
+  DEFAULT_ADMIN_USERS,
+  DEFAULT_COUPONS,
+  DEFAULT_LAYOUT_SETTINGS,
+  DEFAULT_SETTINGS,
+  DEFAULT_THEME_SETTINGS,
+  SEED_PRODUCTS,
+} from "./seedData";
 
 const LOCAL_PRODUCTS_KEY = "brownie_demo_products_v1";
 const LOCAL_ORDERS_KEY = "brownie_demo_orders_v1";
 const LOCAL_SETTINGS_KEY = "brownie_demo_settings_v1";
+const LOCAL_ADMIN_USERS_KEY = "brownie_admin_users_v1";
+const LOCAL_COUPONS_KEY = "brownie_coupons_v1";
+
+function mergeStoreSettings(partial?: Partial<StoreSettings>): StoreSettings {
+  const mergedLayout = {
+    ...DEFAULT_LAYOUT_SETTINGS,
+    ...(partial?.theme?.layout || {}),
+  };
+  const mergedBrands = {
+    brownie: {
+      ...DEFAULT_THEME_SETTINGS.brands.brownie,
+      ...(partial?.theme?.brands?.brownie || {}),
+    },
+    "brownie-bag": {
+      ...DEFAULT_THEME_SETTINGS.brands["brownie-bag"],
+      ...(partial?.theme?.brands?.["brownie-bag"] || {}),
+    },
+  };
+  return {
+    ...DEFAULT_SETTINGS,
+    ...(partial || {}),
+    theme: {
+      layout: mergedLayout,
+      brands: mergedBrands,
+    },
+  };
+}
 
 function readLocal<T>(key: string, fallback: T): T {
   if (typeof window === "undefined") return fallback;
@@ -250,27 +292,161 @@ export async function updateOrderPaymentByMerchantOid(
 
 export async function fetchStoreSettings(): Promise<StoreSettings> {
   if (!isFirebaseConfigured || !db) {
-    return readLocal<StoreSettings>(LOCAL_SETTINGS_KEY, DEFAULT_SETTINGS);
+    const raw = readLocal<Partial<StoreSettings>>(
+      LOCAL_SETTINGS_KEY,
+      DEFAULT_SETTINGS
+    );
+    return mergeStoreSettings(raw);
   }
   try {
     const snap = await getDoc(doc(db, "settings", "store"));
     if (snap.exists()) {
-      return { ...DEFAULT_SETTINGS, ...(snap.data() as Partial<StoreSettings>) };
+      return mergeStoreSettings(snap.data() as Partial<StoreSettings>);
     }
-    return DEFAULT_SETTINGS;
+    return mergeStoreSettings(DEFAULT_SETTINGS);
   } catch (error) {
     console.error("Firestore fetchStoreSettings fallback:", error);
-    return DEFAULT_SETTINGS;
+    return mergeStoreSettings(DEFAULT_SETTINGS);
   }
 }
 
 export async function saveStoreSettings(
   settings: StoreSettings
 ): Promise<StoreSettings> {
+  const normalized = mergeStoreSettings(settings);
   if (!isFirebaseConfigured || !db) {
-    writeLocal(LOCAL_SETTINGS_KEY, settings);
-    return settings;
+    writeLocal(LOCAL_SETTINGS_KEY, normalized);
+    return normalized;
   }
-  await setDoc(doc(db, "settings", "store"), settings, { merge: true });
-  return settings;
+  await setDoc(doc(db, "settings", "store"), normalized, { merge: true });
+  return normalized;
+}
+
+// ==================== ADMIN USERS ====================
+
+export async function fetchAdminUsers(): Promise<AdminUser[]> {
+  if (!isFirebaseConfigured || !db) {
+    const users = readLocal<AdminUser[]>(
+      LOCAL_ADMIN_USERS_KEY,
+      DEFAULT_ADMIN_USERS
+    );
+    return users.length > 0 ? users : DEFAULT_ADMIN_USERS;
+  }
+  try {
+    const snap = await getDocs(collection(db, "adminUsers"));
+    if (snap.empty) return DEFAULT_ADMIN_USERS;
+    return snap.docs.map(
+      (d) => ({ id: d.id, ...(d.data() as Omit<AdminUser, "id">) }) as AdminUser
+    );
+  } catch {
+    return readLocal<AdminUser[]>(LOCAL_ADMIN_USERS_KEY, DEFAULT_ADMIN_USERS);
+  }
+}
+
+export async function saveAdminUser(
+  user: Omit<AdminUser, "id" | "createdAt"> & { id?: string; createdAt?: string }
+): Promise<AdminUser> {
+  const createdAt = user.createdAt || new Date().toISOString();
+  const id = user.id || `admin-${Date.now()}`;
+  const fullUser: AdminUser = { ...user, id, createdAt };
+
+  if (!isFirebaseConfigured || !db) {
+    const existing = await fetchAdminUsers();
+    const exists = existing.some((u) => u.id === id);
+    const next = exists
+      ? existing.map((u) => (u.id === id ? fullUser : u))
+      : [...existing, fullUser];
+    writeLocal(LOCAL_ADMIN_USERS_KEY, next);
+    return fullUser;
+  }
+  const { id: docId, ...rest } = fullUser;
+  await setDoc(doc(db, "adminUsers", docId), rest, { merge: true });
+  return fullUser;
+}
+
+export async function deleteAdminUser(id: string): Promise<void> {
+  if (!isFirebaseConfigured || !db) {
+    const existing = await fetchAdminUsers();
+    writeLocal(
+      LOCAL_ADMIN_USERS_KEY,
+      existing.filter((u) => u.id !== id)
+    );
+    return;
+  }
+  await deleteDoc(doc(db, "adminUsers", id));
+}
+
+export async function authenticateAdminUser(
+  identifier: string,
+  password: string
+): Promise<AdminUser | null> {
+  const users = await fetchAdminUsers();
+  const norm = identifier.trim().toLowerCase();
+  const found = users.find(
+    (u) =>
+      u.active &&
+      (u.username.toLowerCase() === norm ||
+        (u.email && u.email.toLowerCase() === norm)) &&
+      u.password === password
+  );
+  return found || null;
+}
+
+// ==================== COUPONS / DISCOUNTS ====================
+
+export async function fetchCoupons(): Promise<DiscountCoupon[]> {
+  if (!isFirebaseConfigured || !db) {
+    return readLocal<DiscountCoupon[]>(LOCAL_COUPONS_KEY, DEFAULT_COUPONS);
+  }
+  try {
+    const snap = await getDocs(collection(db, "coupons"));
+    if (snap.empty) return DEFAULT_COUPONS;
+    return snap.docs.map(
+      (d) =>
+        ({ id: d.id, ...(d.data() as Omit<DiscountCoupon, "id">) }) as DiscountCoupon
+    );
+  } catch {
+    return readLocal<DiscountCoupon[]>(LOCAL_COUPONS_KEY, DEFAULT_COUPONS);
+  }
+}
+
+export async function saveCoupon(
+  coupon: Omit<DiscountCoupon, "id" | "createdAt"> & {
+    id?: string;
+    createdAt?: string;
+  }
+): Promise<DiscountCoupon> {
+  const createdAt = coupon.createdAt || new Date().toISOString();
+  const id = coupon.id || `coupon-${Date.now()}`;
+  const full: DiscountCoupon = {
+    ...coupon,
+    code: coupon.code.trim().toUpperCase(),
+    id,
+    createdAt,
+  };
+
+  if (!isFirebaseConfigured || !db) {
+    const existing = await fetchCoupons();
+    const exists = existing.some((c) => c.id === id);
+    const next = exists
+      ? existing.map((c) => (c.id === id ? full : c))
+      : [full, ...existing];
+    writeLocal(LOCAL_COUPONS_KEY, next);
+    return full;
+  }
+  const { id: docId, ...rest } = full;
+  await setDoc(doc(db, "coupons", docId), rest, { merge: true });
+  return full;
+}
+
+export async function deleteCoupon(id: string): Promise<void> {
+  if (!isFirebaseConfigured || !db) {
+    const existing = await fetchCoupons();
+    writeLocal(
+      LOCAL_COUPONS_KEY,
+      existing.filter((c) => c.id !== id)
+    );
+    return;
+  }
+  await deleteDoc(doc(db, "coupons", id));
 }

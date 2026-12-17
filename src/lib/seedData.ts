@@ -1,6 +1,97 @@
-import { Product, StoreSettings } from "@/types";
+import {
+  AdminUser,
+  DiscountCoupon,
+  Product,
+  SiteLayoutSettings,
+  SiteThemeSettings,
+  StoreSettings,
+} from "@/types";
+import { BRANDS } from "./brands";
+
+export const DEFAULT_LAYOUT_SETTINGS: SiteLayoutSettings = {
+  gridColumnsDesktop: 4,
+  gridColumnsMobile: 2,
+  cardBorderRadius: 16,
+  cardGap: 24,
+  cardPadding: 0,
+  cardAspectRatio: "4/5",
+  cardTitleSize: 18,
+  cardPriceSize: 15,
+  heroPaddingY: 64,
+  heroTitleSize: 44,
+  headerHeight: 72,
+  logoWidth: 112,
+  buttonBorderRadius: 999,
+  containerMaxWidth: 1280,
+  showAnnouncementBar: true,
+  showSearchBar: true,
+  showQuickAddButton: true,
+  showStockBadges: true,
+  showFloatingWhatsApp: true,
+};
+
+export const DEFAULT_THEME_SETTINGS: SiteThemeSettings = {
+  layout: DEFAULT_LAYOUT_SETTINGS,
+  brands: {
+    brownie: {
+      displayName: BRANDS.brownie.displayName,
+      tagline: BRANDS.brownie.tagline,
+      subtitle: BRANDS.brownie.subtitle,
+      description: BRANDS.brownie.description,
+      heroImage: BRANDS.brownie.heroImage,
+      logo: BRANDS.brownie.logo,
+      bg: BRANDS.brownie.bg,
+      surface: BRANDS.brownie.surface,
+      text: BRANDS.brownie.text,
+      accent: BRANDS.brownie.accent,
+      muted: BRANDS.brownie.muted,
+      categories: [...BRANDS.brownie.categories],
+    },
+    "brownie-bag": {
+      displayName: BRANDS["brownie-bag"].displayName,
+      tagline: BRANDS["brownie-bag"].tagline,
+      subtitle: BRANDS["brownie-bag"].subtitle,
+      description: BRANDS["brownie-bag"].description,
+      heroImage: BRANDS["brownie-bag"].heroImage,
+      logo: BRANDS["brownie-bag"].logo,
+      bg: BRANDS["brownie-bag"].bg,
+      surface: BRANDS["brownie-bag"].surface,
+      text: BRANDS["brownie-bag"].text,
+      accent: BRANDS["brownie-bag"].accent,
+      muted: BRANDS["brownie-bag"].muted,
+      categories: [...BRANDS["brownie-bag"].categories],
+    },
+  },
+};
+
+export const DEFAULT_ADMIN_USERS: AdminUser[] = [
+  {
+    id: "admin-root",
+    username: "admin",
+    password: "brownie2026",
+    fullName: "Yunus Altay",
+    email: "yunusaltay444@gmail.com",
+    role: "super_admin",
+    active: true,
+    createdAt: "2026-12-01T09:00:00.000Z",
+  },
+];
+
+export const DEFAULT_COUPONS: DiscountCoupon[] = [
+  {
+    id: "coupon-welcome",
+    code: "BROWNIE10",
+    type: "percentage",
+    value: 10,
+    minCartAmount: 1500,
+    brand: "all",
+    active: true,
+    createdAt: "2026-12-01T09:00:00.000Z",
+  },
+];
 
 export const DEFAULT_SETTINGS: StoreSettings = {
+  storeName: "BROWNİE & BROWNIE bag",
   whatsappNumber: "905551234567",
   announcementText:
     "2.500 ₺ ve Üzeri Tüm Siparişlerde Ücretsiz Sigortalı Kargo • Özel Hediye Paketiyle Gönderim",
@@ -8,6 +99,8 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   shippingFee: 120,
   paytrEnabled: true,
   storeEmail: "iletisim@brownieluxury.com",
+  instagramUrl: "https://instagram.com",
+  theme: DEFAULT_THEME_SETTINGS,
 };
 
 export const SEED_PRODUCTS: Product[] = [

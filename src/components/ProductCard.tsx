@@ -16,8 +16,17 @@ interface ProductCardProps {
 
 export function ProductCard({ product, index = 0 }: ProductCardProps) {
   const [showSecondImage, setShowSecondImage] = useState(false);
-  const { addToCart } = useStore();
-  const theme = BRANDS[product.brand];
+  const { addToCart, layout, getBrandTheme } = useStore();
+  const theme = getBrandTheme(product.brand);
+
+  const aspectClass =
+    layout.cardAspectRatio === "1/1"
+      ? "aspect-square"
+      : layout.cardAspectRatio === "3/4"
+      ? "aspect-[3/4]"
+      : layout.cardAspectRatio === "4/3"
+      ? "aspect-[4/3]"
+      : "aspect-[4/5]";
 
   const primaryImage =
     product.images[0] ||
@@ -57,15 +66,24 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45, delay: Math.min(index * 0.06, 0.3) }}
       className="group flex flex-col"
+      style={{
+        padding: layout.cardPadding > 0 ? `${layout.cardPadding}px` : undefined,
+        backgroundColor: layout.cardPadding > 0 ? theme.surface : undefined,
+        borderRadius:
+          layout.cardPadding > 0 ? `${layout.cardBorderRadius}px` : undefined,
+        border:
+          layout.cardPadding > 0 ? `1px solid ${theme.border}` : undefined,
+      }}
     >
       <Link
         href={`/product/${product.id}`}
         onMouseEnter={() => setShowSecondImage(true)}
         onMouseLeave={() => setShowSecondImage(false)}
-        className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl block transition-all duration-500"
+        className={`relative ${aspectClass} w-full overflow-hidden block transition-all duration-500`}
         style={{
           backgroundColor: theme.surface,
           border: `1px solid ${theme.border}`,
+          borderRadius: `${layout.cardBorderRadius}px`,
         }}
       >
         {/* Primary Image */}
@@ -93,6 +111,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
         )}
 
         {/* Top Badges */}
+        {layout.showStockBadges && (
         <div className="absolute top-3 left-3 right-3 flex items-start justify-between gap-2 z-10">
           <div className="flex flex-col gap-1.5">
             {hasDiscount && (
@@ -132,12 +151,14 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
             </span>
           ) : null}
         </div>
+        )}
 
         {/* Bottom Quick Action Overlay */}
         <div className="absolute inset-x-3 bottom-3 z-10 flex items-center gap-2 opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300">
           <span
-            className="flex-1 py-2.5 px-3 rounded-xl text-[11px] font-semibold uppercase tracking-[0.14em] flex items-center justify-center gap-1.5 backdrop-blur-md"
+            className="flex-1 py-2.5 px-3 text-[11px] font-semibold uppercase tracking-[0.14em] flex items-center justify-center gap-1.5 backdrop-blur-md"
             style={{
+              borderRadius: `${Math.min(layout.buttonBorderRadius, 16)}px`,
               backgroundColor: theme.isDark
                 ? "rgba(36, 22, 8, 0.88)"
                 : "rgba(249, 242, 231, 0.92)",
@@ -149,13 +170,14 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
             <span>İncele</span>
           </span>
 
-          {!outOfStock && (
+          {!outOfStock && layout.showQuickAddButton && (
             <button
               type="button"
               onClick={handleQuickAdd}
               title="Sepete Ekle"
-              className="p-2.5 rounded-xl transition-transform hover:scale-105"
+              className="p-2.5 transition-transform hover:scale-105"
               style={{
+                borderRadius: `${Math.min(layout.buttonBorderRadius, 16)}px`,
                 backgroundColor: theme.accent,
                 color: theme.isDark ? "#241608" : "#F9F2E7",
               }}
@@ -177,16 +199,16 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
 
         <Link
           href={`/product/${product.id}`}
-          className="block font-serif text-lg leading-snug font-medium line-clamp-2 hover:opacity-80 transition-opacity"
-          style={{ color: theme.text }}
+          className="block font-serif leading-snug font-medium line-clamp-2 hover:opacity-80 transition-opacity"
+          style={{ color: theme.text, fontSize: `${layout.cardTitleSize}px` }}
         >
           {product.title}
         </Link>
 
         <div className="flex items-baseline gap-2.5 pt-1">
           <span
-            className="text-sm sm:text-base font-semibold tracking-wide"
-            style={{ color: theme.text }}
+            className="font-semibold tracking-wide"
+            style={{ color: theme.text, fontSize: `${layout.cardPriceSize}px` }}
           >
             {formatPrice(effectivePrice)}
           </span>

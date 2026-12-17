@@ -10,14 +10,14 @@ import { buildSupportWhatsAppUrl } from "@/lib/whatsapp";
 
 export function FloatingWhatsApp() {
   const pathname = usePathname();
-  const { activeBrand, settings } = useStore();
+  const { activeBrand, settings, layout, getBrandTheme } = useStore();
 
-  // Hide on admin panel
-  if (pathname?.startsWith("/admin")) {
+  // Hide on admin panel or when toggled off in Theme Studio
+  if (pathname?.startsWith("/admin") || !layout.showFloatingWhatsApp) {
     return null;
   }
 
-  const theme = BRANDS[activeBrand];
+  const theme = getBrandTheme(activeBrand);
   const href = buildSupportWhatsAppUrl(settings.whatsappNumber, activeBrand);
 
   return (

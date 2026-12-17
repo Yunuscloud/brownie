@@ -10,13 +10,13 @@ import { useStore } from "@/context/StoreContext";
 
 export function SplitHero() {
   const router = useRouter();
-  const { setActiveBrand } = useStore();
+  const { setActiveBrand, getBrandTheme } = useStore();
   const [hovered, setHovered] = useState<BrandId | null>(null);
   const [enteringBrand, setEnteringBrand] = useState<BrandId | null>(null);
   const [mobilePreview, setMobilePreview] = useState<BrandId | null>(null);
 
-  const brownie = BRANDS.brownie;
-  const brownieBag = BRANDS["brownie-bag"];
+  const brownie = getBrandTheme("brownie");
+  const brownieBag = getBrandTheme("brownie-bag");
 
   const enterBrand = (brand: BrandId) => {
     if (enteringBrand) return;

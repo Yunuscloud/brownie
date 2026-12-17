@@ -8,8 +8,19 @@ import React, {
   useMemo,
   useState,
 } from "react";
-import { BrandId, CartItem, Product, StoreSettings } from "@/types";
-import { DEFAULT_SETTINGS, SEED_PRODUCTS } from "@/lib/seedData";
+import {
+  BrandId,
+  CartItem,
+  Product,
+  SiteLayoutSettings,
+  StoreSettings,
+} from "@/types";
+import {
+  DEFAULT_LAYOUT_SETTINGS,
+  DEFAULT_SETTINGS,
+  SEED_PRODUCTS,
+} from "@/lib/seedData";
+import { BRANDS, BrandConfig } from "@/lib/brands";
 import { fetchProducts, fetchStoreSettings } from "@/lib/firestoreService";
 
 interface StoreContextValue {
@@ -20,6 +31,8 @@ interface StoreContextValue {
   refreshProducts: () => Promise<void>;
   settings: StoreSettings;
   refreshSettings: () => Promise<void>;
+  layout: SiteLayoutSettings;
+  getBrandTheme: (brand: BrandId) => BrandConfig;
   cart: CartItem[];
   isCartOpen: boolean;
   setIsCartOpen: (open: boolean) => void;
@@ -146,6 +159,41 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const cartTotal = cartSubtotal + shippingCost;
 
+  const layout = useMemo<SiteLayoutSettings>(
+    () => ({
+      ...DEFAULT_LAYOUT_SETTINGS,
+      ...(settings.theme?.layout || {}),
+    }),
+    [settings.theme?.layout]
+  );
+
+  const getBrandTheme = useCallback(
+    (brand: BrandId): BrandConfig => {
+      const base = BRANDS[brand];
+      const override = settings.theme?.brands?.[brand];
+      if (!override) return base;
+      return {
+        ...base,
+        displayName: override.displayName || base.displayName,
+        tagline: override.tagline || base.tagline,
+        subtitle: override.subtitle || base.subtitle,
+        description: override.description || base.description,
+        heroImage: override.heroImage || base.heroImage,
+        logo: override.logo || base.logo,
+        bg: override.bg || base.bg,
+        surface: override.surface || base.surface,
+        text: override.text || base.text,
+        accent: override.accent || base.accent,
+        muted: override.muted || base.muted,
+        categories:
+          override.categories && override.categories.length > 0
+            ? override.categories
+            : base.categories,
+      };
+    },
+    [settings.theme?.brands]
+  );
+
   const value = useMemo(
     () => ({
       activeBrand,
@@ -155,6 +203,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       refreshProducts,
       settings,
       refreshSettings,
+      layout,
+      getBrandTheme,
       cart,
       isCartOpen,
       setIsCartOpen,
@@ -174,6 +224,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       refreshProducts,
       settings,
       refreshSettings,
+      layout,
+      getBrandTheme,
       cart,
       isCartOpen,
       addToCart,

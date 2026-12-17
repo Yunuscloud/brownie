@@ -17,8 +17,9 @@ interface StorefrontViewProps {
 
 export function StorefrontView({ brand }: StorefrontViewProps) {
   const searchParams = useSearchParams();
-  const { products, loadingProducts, setActiveBrand } = useStore();
-  const theme = BRANDS[brand];
+  const { products, loadingProducts, setActiveBrand, layout, getBrandTheme } =
+    useStore();
+  const theme = getBrandTheme(brand);
 
   const initialCategory =
     searchParams.get("category") || theme.allCategoryLabel;
@@ -110,7 +111,14 @@ export function StorefrontView({ brand }: StorefrontViewProps) {
             }}
           />
 
-          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
+          <div
+            className="relative z-10 mx-auto px-4 sm:px-6 lg:px-8"
+            style={{
+              maxWidth: `${layout.containerMaxWidth}px`,
+              paddingTop: `${layout.heroPaddingY}px`,
+              paddingBottom: `${layout.heroPaddingY}px`,
+            }}
+          >
             <motion.div
               key={brand}
               initial={{ opacity: 0, y: 14 }}
@@ -130,7 +138,10 @@ export function StorefrontView({ brand }: StorefrontViewProps) {
                 {theme.displayName} Koleksiyonu
               </span>
 
-              <h1 className="font-serif text-3xl sm:text-5xl font-semibold tracking-tight leading-tight">
+              <h1
+                className="font-serif font-semibold tracking-tight leading-tight"
+                style={{ fontSize: `${layout.heroTitleSize}px` }}
+              >
                 {theme.tagline}
               </h1>
 
@@ -145,7 +156,10 @@ export function StorefrontView({ brand }: StorefrontViewProps) {
         </section>
 
         {/* Filter & Search Bar */}
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-4">
+        <section
+          className="mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-4"
+          style={{ maxWidth: `${layout.containerMaxWidth}px` }}
+        >
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             {/* Category Pills */}
             <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
@@ -156,8 +170,9 @@ export function StorefrontView({ brand }: StorefrontViewProps) {
                     key={cat}
                     type="button"
                     onClick={() => setSelectedCategory(cat)}
-                    className="px-4 py-2 rounded-full text-xs font-semibold tracking-[0.1em] uppercase whitespace-nowrap transition-all duration-300"
+                    className="px-4 py-2 text-xs font-semibold tracking-[0.1em] uppercase whitespace-nowrap transition-all duration-300"
                     style={{
+                      borderRadius: `${layout.buttonBorderRadius}px`,
                       backgroundColor: active ? theme.accent : theme.surface,
                       color: active
                         ? theme.isDark
@@ -176,57 +191,64 @@ export function StorefrontView({ brand }: StorefrontViewProps) {
             </div>
 
             {/* Search & Sort */}
-            <div className="flex items-center gap-2.5 shrink-0">
-              <div className="relative flex-1 sm:w-56">
-                <Search
-                  className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 opacity-60"
-                  style={{ color: theme.muted }}
-                />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Koleksiyonda ara..."
-                  className="w-full pl-9 pr-3.5 py-2 rounded-full text-xs outline-none transition-colors"
-                  style={{
-                    backgroundColor: theme.surface,
-                    border: `1px solid ${theme.border}`,
-                    color: theme.text,
-                  }}
-                />
-              </div>
+            {layout.showSearchBar && (
+              <div className="flex items-center gap-2.5 shrink-0">
+                <div className="relative flex-1 sm:w-56">
+                  <Search
+                    className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 opacity-60"
+                    style={{ color: theme.muted }}
+                  />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Koleksiyonda ara..."
+                    className="w-full pl-9 pr-3.5 py-2 text-xs outline-none transition-colors"
+                    style={{
+                      borderRadius: `${layout.buttonBorderRadius}px`,
+                      backgroundColor: theme.surface,
+                      border: `1px solid ${theme.border}`,
+                      color: theme.text,
+                    }}
+                  />
+                </div>
 
-              <div className="relative">
-                <SlidersHorizontal
-                  className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                  style={{ color: theme.accent }}
-                />
-                <select
-                  value={sortBy}
-                  onChange={(e) =>
-                    setSortBy(
-                      e.target.value as "featured" | "price-asc" | "price-desc"
-                    )
-                  }
-                  aria-label="Sıralama"
-                  className="pl-8 pr-4 py-2 rounded-full text-xs font-medium outline-none cursor-pointer appearance-none"
-                  style={{
-                    backgroundColor: theme.surface,
-                    border: `1px solid ${theme.border}`,
-                    color: theme.text,
-                  }}
-                >
-                  <option value="featured">Öne Çıkanlar</option>
-                  <option value="price-asc">Fiyat: Artan</option>
-                  <option value="price-desc">Fiyat: Azalan</option>
-                </select>
+                <div className="relative">
+                  <SlidersHorizontal
+                    className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    style={{ color: theme.accent }}
+                  />
+                  <select
+                    value={sortBy}
+                    onChange={(e) =>
+                      setSortBy(
+                        e.target.value as "featured" | "price-asc" | "price-desc"
+                      )
+                    }
+                    aria-label="Sıralama"
+                    className="pl-8 pr-4 py-2 text-xs font-medium outline-none cursor-pointer appearance-none"
+                    style={{
+                      borderRadius: `${layout.buttonBorderRadius}px`,
+                      backgroundColor: theme.surface,
+                      border: `1px solid ${theme.border}`,
+                      color: theme.text,
+                    }}
+                  >
+                    <option value="featured">Öne Çıkanlar</option>
+                    <option value="price-asc">Fiyat: Artan</option>
+                    <option value="price-desc">Fiyat: Azalan</option>
+                  </select>
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </section>
 
         {/* Product Grid */}
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <section
+          className="mx-auto px-4 sm:px-6 lg:px-8 py-6"
+          style={{ maxWidth: `${layout.containerMaxWidth}px` }}
+        >
           {loadingProducts && filteredProducts.length === 0 ? (
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5 sm:gap-7">
               {Array.from({ length: 4 }).map((_, i) => (
@@ -274,7 +296,18 @@ export function StorefrontView({ brand }: StorefrontViewProps) {
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5 sm:gap-7">
+            <div
+              className={`grid ${
+                layout.gridColumnsMobile === 1 ? "grid-cols-1" : "grid-cols-2"
+              } md:grid-cols-3 ${
+                layout.gridColumnsDesktop === 2
+                  ? "lg:grid-cols-2"
+                  : layout.gridColumnsDesktop === 3
+                  ? "lg:grid-cols-3"
+                  : "lg:grid-cols-4"
+              }`}
+              style={{ gap: `${layout.cardGap}px` }}
+            >
               {filteredProducts.map((product, index) => (
                 <ProductCard key={product.id} product={product} index={index} />
               ))}

@@ -57,11 +57,80 @@ export interface Order {
   createdAt: string;
 }
 
+export interface BrandThemeOverride {
+  displayName: string;
+  tagline: string;
+  subtitle: string;
+  description: string;
+  heroImage: string;
+  logo: string;
+  bg: string;
+  surface: string;
+  text: string;
+  accent: string;
+  muted: string;
+  categories: string[];
+}
+
+export interface SiteLayoutSettings {
+  gridColumnsDesktop: 2 | 3 | 4;
+  gridColumnsMobile: 1 | 2;
+  cardBorderRadius: number; // px (0 - 32)
+  cardGap: number; // px (8 - 40)
+  cardPadding: number; // px (0 - 24)
+  cardAspectRatio: "3/4" | "4/5" | "1/1" | "4/3";
+  cardTitleSize: number; // px (14 - 24)
+  cardPriceSize: number; // px (12 - 22)
+  heroPaddingY: number; // px (24 - 120)
+  heroTitleSize: number; // px (28 - 64)
+  headerHeight: number; // px (56 - 96)
+  logoWidth: number; // px (80 - 180)
+  buttonBorderRadius: number; // px (0 - 999)
+  containerMaxWidth: number; // px (1024 - 1536)
+  showAnnouncementBar: boolean;
+  showSearchBar: boolean;
+  showQuickAddButton: boolean;
+  showStockBadges: boolean;
+  showFloatingWhatsApp: boolean;
+}
+
+export interface SiteThemeSettings {
+  layout: SiteLayoutSettings;
+  brands: Record<BrandId, BrandThemeOverride>;
+}
+
 export interface StoreSettings {
+  storeName?: string;
   whatsappNumber: string; // e.g., "905551234567"
   announcementText: string;
   freeShippingLimit: number;
   shippingFee: number;
   paytrEnabled: boolean;
   storeEmail?: string;
+  instagramUrl?: string;
+  theme?: SiteThemeSettings;
+}
+
+export type AdminRole = "super_admin" | "editor" | "viewer";
+
+export interface AdminUser {
+  id: string;
+  username: string;
+  password: string;
+  fullName: string;
+  email?: string;
+  role: AdminRole;
+  active: boolean;
+  createdAt: string;
+}
+
+export interface DiscountCoupon {
+  id: string;
+  code: string;
+  type: "percentage" | "fixed";
+  value: number;
+  minCartAmount: number;
+  brand: "all" | BrandId;
+  active: boolean;
+  createdAt: string;
 }
