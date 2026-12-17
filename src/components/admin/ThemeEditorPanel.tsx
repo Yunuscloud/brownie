@@ -170,7 +170,7 @@ export function ThemeEditorPanel({
                     : "text-gray-500 hover:text-gray-800"
                 }`}
               >
-                {b === "brownie" ? "BROWNİE" : "BROWNIE bag"}
+                {b === "brownie" ? "BROWNİE" : "BROWNIE BAG"}
               </button>
             ))}
           </div>
@@ -420,7 +420,7 @@ export function ThemeEditorPanel({
           {section === "colors" && (
             <div className="space-y-5">
               <h3 className="text-sm font-semibold text-gray-900">
-                {selectedBrand === "brownie" ? "BROWNİE" : "BROWNIE bag"} — Renk Paleti
+                {selectedBrand === "brownie" ? "BROWNİE" : "BROWNIE BAG"} — Renk Paleti
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <ColorControl
@@ -455,7 +455,7 @@ export function ThemeEditorPanel({
           {section === "content" && (
             <div className="space-y-5">
               <h3 className="text-sm font-semibold text-gray-900">
-                {selectedBrand === "brownie" ? "BROWNİE" : "BROWNIE bag"} — Metinler, Görseller &amp; Kategoriler
+                {selectedBrand === "brownie" ? "BROWNİE" : "BROWNIE BAG"} — Metinler, Görseller &amp; Kategoriler
               </h3>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

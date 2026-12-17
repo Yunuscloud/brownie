@@ -79,7 +79,7 @@ export function buildCartWhatsAppUrl(params: {
       : [];
 
   const message = [
-    "Merhaba, BROWNİE / BROWNIE bag web sitesinden sepetimdeki ürünleri sipariş vermek istiyorum:",
+    "Merhaba, BROWNİE / BROWNIE BAG web sitesinden sepetimdeki ürünleri sipariş vermek istiyorum:",
     "",
     ...itemLines,
     "",

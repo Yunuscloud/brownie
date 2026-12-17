@@ -50,8 +50,8 @@ export const BRANDS: Record<BrandId, BrandConfig> = {
   },
   "brownie-bag": {
     id: "brownie-bag",
-    name: "BROWNIE bag",
-    displayName: "BROWNIE bag",
+    name: "BROWNIE BAG",
+    displayName: "BROWNIE BAG",
     tagline: "Lüks Çanta & İtalyan Deri Koleksiyonu",
     subtitle: "Omuz Çantası, El Çantası, Crossbody & Cüzdan",
     description:

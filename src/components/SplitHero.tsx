@@ -213,7 +213,7 @@ export function SplitHero() {
             <div className="w-64 lg:w-72 h-28 flex items-center justify-center rounded-xl overflow-hidden">
               <img
                 src={brownieBag.logo}
-                alt="BROWNIE bag Logo"
+                alt="BROWNIE BAG Logo"
                 className="w-full h-full object-contain"
               />
             </div>
@@ -253,7 +253,7 @@ export function SplitHero() {
               onClick={() => enterBrand("brownie-bag")}
               className="flex-1 py-2 px-3 rounded-full text-[11px] font-semibold tracking-[0.14em] text-[#47190E] bg-[#F9F2E7] border border-[#B48349]/40 ml-1 transition-transform active:scale-95"
             >
-              BROWNIE bag
+              BROWNIE BAG
             </button>
           </div>
         </div>
@@ -362,7 +362,7 @@ export function SplitHero() {
               <div className="w-48 h-16 flex items-center justify-center">
                 <img
                   src={brownieBag.logo}
-                  alt="BROWNIE bag"
+                  alt="BROWNIE BAG"
                   className="w-full h-full object-contain"
                 />
               </div>

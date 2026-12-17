@@ -75,7 +75,7 @@ import { formatPrice } from "@/lib/utils";
 import { useStore } from "@/context/StoreContext";
 import { ProductFormModal } from "./ProductFormModal";
 import { ThemeEditorPanel } from "./ThemeEditorPanel";
-import { SlingshotPasswordField } from "./SlingshotPasswordField";
+import { AdminLoginOverlay } from "./AdminLoginOverlay";
 
 type AdminTab =
   | "dashboard"
@@ -114,14 +114,8 @@ export function AdminDashboard() {
 
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [localAdmin, setLocalAdmin] = useState<AdminUser | null>(null);
+  const [pendingAdmin, setPendingAdmin] = useState<AdminUser | null>(null);
   const [authChecking, setAuthChecking] = useState(true);
-
-  // Login form
-  const [identifier, setIdentifier] = useState("admin");
-  const [password, setPassword] = useState("");
-  const [loginError, setLoginError] = useState<string | null>(null);
-  const [loggingIn, setLoggingIn] = useState(false);
-  const [rejectTrigger, setRejectTrigger] = useState(0);
 
   // Navigation & UI
   const [activeTab, setActiveTab] = useState<AdminTab>("dashboard");
@@ -220,37 +214,39 @@ export function AdminDashboard() {
     }
   }, [isAuthenticated, loadAllData]);
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoginError(null);
-    setLoggingIn(true);
-
+  const handleAuthenticate = async (
+    ident: string,
+    pass: string
+  ): Promise<boolean> => {
     try {
-      // 1) Try local/Firestore AdminUser table first (works with username or email)
-      const matched = await authenticateAdminUser(identifier, password);
+      // 1) Local / Firestore AdminUser table
+      const matched = await authenticateAdminUser(ident, pass);
       if (matched) {
-        setLocalAdmin(matched);
-        try {
-          window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(matched));
-        } catch {
-          // ignore
-        }
-        return;
+        setPendingAdmin(matched);
+        return true;
       }
 
       // 2) Fallback to Firebase Auth email/password if configured
-      if (isFirebaseConfigured && auth && identifier.includes("@")) {
-        await signInWithEmailAndPassword(auth, identifier.trim(), password);
-        return;
+      if (isFirebaseConfigured && auth && ident.includes("@")) {
+        await signInWithEmailAndPassword(auth, ident.trim(), pass);
+        return true;
       }
 
-      setLoginError("Hatalı şifre! Sapan devreye girdi, tekrar deneyin.");
-      setRejectTrigger((n) => n + 1);
+      return false;
     } catch {
-      setLoginError("Giriş başarısız. Kullanıcı adı ve şifrenizi kontrol edin.");
-      setRejectTrigger((n) => n + 1);
-    } finally {
-      setLoggingIn(false);
+      return false;
+    }
+  };
+
+  const handleLoginSuccessComplete = () => {
+    if (pendingAdmin) {
+      setLocalAdmin(pendingAdmin);
+      try {
+        window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(pendingAdmin));
+      } catch {
+        // ignore
+      }
+      setPendingAdmin(null);
     }
   };
 
@@ -505,84 +501,10 @@ export function AdminDashboard() {
   // ==================== LOGIN SCREEN ====================
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen bg-[#0C0C0E] flex items-center justify-center p-4">
-        <div className="w-full max-w-md bg-[#151519] border border-white/10 rounded-2xl p-7 sm:p-8 shadow-2xl space-y-6">
-          <div className="text-center space-y-2">
-            <div className="w-12 h-12 rounded-xl bg-indigo-500/15 border border-indigo-400/30 flex items-center justify-center mx-auto text-indigo-400">
-              <Lock className="w-5 h-5" />
-            </div>
-            <h1 className="text-xl font-bold text-white tracking-tight">
-              BROWNİE Yönetim Paneli
-            </h1>
-            <p className="text-xs text-gray-400">
-              Mağaza, ürün, tema ve kullanıcı ayarlarını yönetmek için giriş yapın.
-            </p>
-          </div>
-
-          <form onSubmit={handleLogin} className="space-y-4">
-            <div>
-              <label className="block text-xs font-medium text-gray-300 mb-1.5">
-                Kullanıcı Adı veya E-posta
-              </label>
-              <input
-                type="text"
-                required
-                value={identifier}
-                onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="admin"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#0C0C0E] border border-white/10 text-white text-sm outline-none focus:border-indigo-500"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-gray-300 mb-1.5">
-                Şifre
-              </label>
-              <SlingshotPasswordField
-                value={password}
-                onChange={setPassword}
-                rejectTrigger={rejectTrigger}
-                placeholder="••••••••"
-              />
-            </div>
-
-            {loginError && (
-              <p className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">
-                {loginError}
-              </p>
-            )}
-
-            <button
-              type="submit"
-              disabled={loggingIn}
-              className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition-colors flex items-center justify-center gap-2 disabled:opacity-60"
-            >
-              {loggingIn && <Loader2 className="w-4 h-4 animate-spin" />}
-              <span>Panele Giriş Yap</span>
-            </button>
-          </form>
-
-          <div className="rounded-xl bg-white/[0.03] border border-white/10 p-3.5 text-[11px] text-gray-400 space-y-1">
-            <p className="font-semibold text-gray-200">Varsayılan Yönetici Girişi:</p>
-            <p>
-              Kullanıcı Adı: <code className="text-indigo-300 font-mono">admin</code>{" "}
-              • Şifre: <code className="text-indigo-300 font-mono">brownie2026</code>
-            </p>
-            <p className="text-[10px] text-gray-500 pt-0.5">
-              Giriş yaptıktan sonra &quot;Kullanıcılar&quot; bölümünden yeni kullanıcı ekleyebilir veya şifreyi değiştirebilirsiniz.
-            </p>
-          </div>
-
-          <div className="text-center">
-            <Link
-              href="/"
-              className="text-xs text-gray-400 hover:text-white transition-colors"
-            >
-              ← Mağaza Vitrinine Dön
-            </Link>
-          </div>
-        </div>
-      </div>
+      <AdminLoginOverlay
+        onAuthenticate={handleAuthenticate}
+        onSuccessComplete={handleLoginSuccessComplete}
+      />
     );
   }
 
@@ -802,7 +724,7 @@ export function AdminDashboard() {
                       Online Mağaza
                     </p>
                     <p className="text-xs font-medium text-white truncate mt-0.5">
-                      BROWNIE bag
+                      BROWNIE BAG
                     </p>
                   </div>
                 </div>
@@ -890,7 +812,7 @@ export function AdminDashboard() {
             >
               <option value="all">Tüm Satış Kanalları</option>
               <option value="brownie">BROWNİE (Takı &amp; Aksesuar)</option>
-              <option value="brownie-bag">BROWNIE bag (Çanta &amp; Deri)</option>
+              <option value="brownie-bag">BROWNIE BAG (Çanta &amp; Deri)</option>
             </select>
           </div>
 
@@ -1070,7 +992,7 @@ export function AdminDashboard() {
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-medium text-gray-600 flex items-center gap-2">
                       <Globe className="w-4 h-4 text-amber-700" />
-                      BROWNIE bag (Çanta &amp; Deri)
+                      BROWNIE BAG (Çanta &amp; Deri)
                     </span>
                     <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
                       Aktif
@@ -1146,7 +1068,7 @@ export function AdminDashboard() {
                         ? "Tümü"
                         : b === "brownie"
                         ? "BROWNİE"
-                        : "BROWNIE bag"}
+                        : "BROWNIE BAG"}
                     </button>
                   ))}
                 </div>
@@ -1204,7 +1126,7 @@ export function AdminDashboard() {
                           </div>
                         </td>
                         <td className="px-4 py-3 font-medium">
-                          {p.brand === "brownie" ? "BROWNİE" : "BROWNIE bag"}
+                          {p.brand === "brownie" ? "BROWNİE" : "BROWNIE BAG"}
                         </td>
                         <td className="px-4 py-3 text-gray-600">{p.category}</td>
                         <td className="px-4 py-3 font-semibold text-gray-900">
@@ -1474,7 +1396,7 @@ export function AdminDashboard() {
                     >
                       <option value="all">Tüm Markalar</option>
                       <option value="brownie">Sadece BROWNİE</option>
-                      <option value="brownie-bag">Sadece BROWNIE bag</option>
+                      <option value="brownie-bag">Sadece BROWNIE BAG</option>
                     </select>
                   </div>
                 </div>
@@ -1515,7 +1437,7 @@ export function AdminDashboard() {
                             ? "Tüm Mağazalar"
                             : c.brand === "brownie"
                             ? "BROWNİE"
-                            : "BROWNIE bag"}
+                            : "BROWNIE BAG"}
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
@@ -1980,7 +1902,7 @@ function QuickStockRow({
             {product.title}
           </p>
           <p className="text-[11px] text-gray-500">
-            {product.brand === "brownie" ? "BROWNİE" : "BROWNIE bag"} •{" "}
+            {product.brand === "brownie" ? "BROWNİE" : "BROWNIE BAG"} •{" "}
             {product.category}
           </p>
         </div>

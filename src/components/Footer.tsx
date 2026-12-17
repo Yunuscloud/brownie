@@ -160,7 +160,7 @@ export function Footer({ brand }: { brand: BrandId }) {
       >
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs opacity-70">
           <p>
-            © {new Date().getFullYear()} BROWNİE & BROWNIE bag. Tüm hakları saklıdır.
+            © {new Date().getFullYear()} BROWNİE & BROWNIE BAG. Tüm hakları saklıdır.
           </p>
           <div className="flex items-center gap-5">
             <Link href="/" className="hover:opacity-100">

@@ -20,12 +20,12 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "BROWNİE & BROWNIE bag | Lüks Aksesuar, Takı, Tesbih & Çanta Koleksiyonu",
+  title: "BROWNİE & BROWNIE BAG | Lüks Aksesuar, Takı, Tesbih & Çanta Koleksiyonu",
   description:
-    "BROWNİE el işçiliği takı, bilezik, kolye, tesbih koleksiyonu ve BROWNIE bag lüks hakiki deri çanta dünyasını keşfedin. WhatsApp hızlı sipariş ve PayTR güvencesiyle.",
+    "BROWNİE el işçiliği takı, bilezik, kolye, tesbih koleksiyonu ve BROWNIE BAG lüks hakiki deri çanta dünyasını keşfedin. WhatsApp hızlı sipariş ve PayTR güvencesiyle.",
   keywords: [
     "BROWNİE",
-    "BROWNIE bag",
+    "BROWNIE BAG",
     "lüks çanta",
     "hakiki deri çanta",
     "kehribar tesbih",

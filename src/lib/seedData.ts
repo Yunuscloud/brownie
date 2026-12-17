@@ -91,7 +91,7 @@ export const DEFAULT_COUPONS: DiscountCoupon[] = [
 ];
 
 export const DEFAULT_SETTINGS: StoreSettings = {
-  storeName: "BROWNİE & BROWNIE bag",
+  storeName: "BROWNİE & BROWNIE BAG",
   whatsappNumber: "905551234567",
   announcementText:
     "2.500 ₺ ve Üzeri Tüm Siparişlerde Ücretsiz Sigortalı Kargo • Özel Hediye Paketiyle Gönderim",

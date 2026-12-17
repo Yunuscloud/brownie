@@ -290,7 +290,7 @@ export function CartDrawer() {
                   </div>
                   <p className="font-serif text-2xl">Sepetiniz Henüz Boş</p>
                   <p className="text-xs opacity-75 max-w-xs">
-                    BROWNİE aksesuarları veya BROWNIE bag deri koleksiyonundan
+                    BROWNİE aksesuarları veya BROWNIE BAG deri koleksiyonundan
                     dilediğiniz parçaları sepetinize ekleyebilirsiniz.
                   </p>
                 </div>

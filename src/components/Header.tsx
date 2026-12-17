@@ -142,7 +142,7 @@ export function Header({ brand, onBrandSwitch }: HeaderProps) {
                   />
                 )}
                 <span className="relative z-10 whitespace-nowrap">
-                  {id === "brownie" ? "BROWNİE" : "BROWNIE bag"}
+                  {id === "brownie" ? "BROWNİE" : "BROWNIE BAG"}
                 </span>
               </button>
             );
