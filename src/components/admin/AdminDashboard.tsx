@@ -75,6 +75,7 @@ import { formatPrice } from "@/lib/utils";
 import { useStore } from "@/context/StoreContext";
 import { ProductFormModal } from "./ProductFormModal";
 import { ThemeEditorPanel } from "./ThemeEditorPanel";
+import { SlingshotPasswordField } from "./SlingshotPasswordField";
 
 type AdminTab =
   | "dashboard"
@@ -120,6 +121,7 @@ export function AdminDashboard() {
   const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState<string | null>(null);
   const [loggingIn, setLoggingIn] = useState(false);
+  const [rejectTrigger, setRejectTrigger] = useState(0);
 
   // Navigation & UI
   const [activeTab, setActiveTab] = useState<AdminTab>("dashboard");
@@ -242,9 +244,11 @@ export function AdminDashboard() {
         return;
       }
 
-      setLoginError("Kullanıcı adı veya şifre hatalı.");
+      setLoginError("Hatalı şifre! Sapan devreye girdi, tekrar deneyin.");
+      setRejectTrigger((n) => n + 1);
     } catch {
-      setLoginError("Giriş başarısız. Kullanıcı adı/e-posta ve şifrenizi kontrol edin.");
+      setLoginError("Giriş başarısız. Kullanıcı adı ve şifrenizi kontrol edin.");
+      setRejectTrigger((n) => n + 1);
     } finally {
       setLoggingIn(false);
     }
@@ -534,13 +538,11 @@ export function AdminDashboard() {
               <label className="block text-xs font-medium text-gray-300 mb-1.5">
                 Şifre
               </label>
-              <input
-                type="password"
-                required
+              <SlingshotPasswordField
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={setPassword}
+                rejectTrigger={rejectTrigger}
                 placeholder="••••••••"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#0C0C0E] border border-white/10 text-white text-sm outline-none focus:border-indigo-500"
               />
             </div>
 
