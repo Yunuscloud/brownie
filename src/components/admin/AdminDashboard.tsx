@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   onAuthStateChanged,
@@ -114,7 +114,7 @@ export function AdminDashboard() {
 
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [localAdmin, setLocalAdmin] = useState<AdminUser | null>(null);
-  const [pendingAdmin, setPendingAdmin] = useState<AdminUser | null>(null);
+  const pendingAdminRef = useRef<AdminUser | null>(null);
   const [authChecking, setAuthChecking] = useState(true);
 
   // Navigation & UI
@@ -222,7 +222,7 @@ export function AdminDashboard() {
       // 1) Local / Firestore AdminUser table
       const matched = await authenticateAdminUser(ident, pass);
       if (matched) {
-        setPendingAdmin(matched);
+        pendingAdminRef.current = matched;
         return true;
       }
 
@@ -238,17 +238,18 @@ export function AdminDashboard() {
     }
   };
 
-  const handleLoginSuccessComplete = () => {
-    if (pendingAdmin) {
-      setLocalAdmin(pendingAdmin);
+  const handleLoginSuccessComplete = useCallback(() => {
+    const confirmed = pendingAdminRef.current;
+    if (confirmed) {
+      setLocalAdmin(confirmed);
       try {
-        window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(pendingAdmin));
+        window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(confirmed));
       } catch {
         // ignore
       }
-      setPendingAdmin(null);
+      pendingAdminRef.current = null;
     }
-  };
+  }, []);
 
   const handleLogout = async () => {
     setLocalAdmin(null);
