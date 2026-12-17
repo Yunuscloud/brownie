@@ -1,0 +1,289 @@
+"use client";
+
+import React, { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { motion } from "framer-motion";
+import { Search, SlidersHorizontal, Sparkles } from "lucide-react";
+import { BrandId } from "@/types";
+import { BRANDS } from "@/lib/brands";
+import { useStore } from "@/context/StoreContext";
+import { Header } from "./Header";
+import { Footer } from "./Footer";
+import { ProductCard } from "./ProductCard";
+
+interface StorefrontViewProps {
+  brand: BrandId;
+}
+
+export function StorefrontView({ brand }: StorefrontViewProps) {
+  const searchParams = useSearchParams();
+  const { products, loadingProducts, setActiveBrand } = useStore();
+  const theme = BRANDS[brand];
+
+  const initialCategory =
+    searchParams.get("category") || theme.allCategoryLabel;
+
+  const [selectedCategory, setSelectedCategory] =
+    useState<string>(initialCategory);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sortBy, setSortBy] = useState<"featured" | "price-asc" | "price-desc">(
+    "featured"
+  );
+
+  useEffect(() => {
+    setActiveBrand(brand);
+  }, [brand, setActiveBrand]);
+
+  useEffect(() => {
+    const paramCat = searchParams.get("category");
+    if (paramCat && theme.categories.includes(paramCat)) {
+      setSelectedCategory(paramCat);
+    } else {
+      setSelectedCategory(theme.allCategoryLabel);
+    }
+  }, [brand, searchParams, theme.allCategoryLabel, theme.categories]);
+
+  const filteredProducts = useMemo(() => {
+    let list = products.filter((p) => p.brand === brand && p.active);
+
+    if (selectedCategory !== theme.allCategoryLabel) {
+      list = list.filter((p) => p.category === selectedCategory);
+    }
+
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase().trim();
+      list = list.filter(
+        (p) =>
+          p.title.toLowerCase().includes(q) ||
+          p.description.toLowerCase().includes(q) ||
+          p.category.toLowerCase().includes(q)
+      );
+    }
+
+    if (sortBy === "price-asc") {
+      list = [...list].sort(
+        (a, b) => (a.discountPrice ?? a.price) - (b.discountPrice ?? b.price)
+      );
+    } else if (sortBy === "price-desc") {
+      list = [...list].sort(
+        (a, b) => (b.discountPrice ?? b.price) - (a.discountPrice ?? a.price)
+      );
+    } else {
+      list = [...list].sort(
+        (a, b) => Number(b.featured) - Number(a.featured)
+      );
+    }
+
+    return list;
+  }, [
+    products,
+    brand,
+    selectedCategory,
+    theme.allCategoryLabel,
+    searchQuery,
+    sortBy,
+  ]);
+
+  return (
+    <div
+      className="min-h-screen transition-colors duration-500 flex flex-col"
+      style={{ backgroundColor: theme.bg, color: theme.text }}
+    >
+      <Header brand={brand} />
+
+      <main className="flex-1">
+        {/* Editorial Hero Banner */}
+        <section
+          className="relative overflow-hidden border-b"
+          style={{ borderColor: theme.border }}
+        >
+          <div
+            className="absolute inset-0 bg-cover bg-center opacity-15"
+            style={{ backgroundImage: `url(${theme.heroImage})` }}
+          />
+          <div
+            className="absolute inset-0"
+            style={{
+              background: theme.isDark
+                ? "linear-gradient(135deg, rgba(36,22,8,0.94) 0%, rgba(47,30,14,0.78) 100%)"
+                : "linear-gradient(135deg, rgba(249,242,231,0.95) 0%, rgba(241,230,214,0.82) 100%)",
+            }}
+          />
+
+          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
+            <motion.div
+              key={brand}
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5 }}
+              className="max-w-2xl space-y-4"
+            >
+              <span
+                className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-semibold uppercase tracking-[0.22em]"
+                style={{
+                  backgroundColor: theme.surface,
+                  color: theme.accent,
+                  border: `1px solid ${theme.border}`,
+                }}
+              >
+                <Sparkles className="w-3 h-3" />
+                {theme.displayName} Koleksiyonu
+              </span>
+
+              <h1 className="font-serif text-3xl sm:text-5xl font-semibold tracking-tight leading-tight">
+                {theme.tagline}
+              </h1>
+
+              <p
+                className="text-sm sm:text-base leading-relaxed max-w-xl"
+                style={{ color: theme.muted }}
+              >
+                {theme.description}
+              </p>
+            </motion.div>
+          </div>
+        </section>
+
+        {/* Filter & Search Bar */}
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-4">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            {/* Category Pills */}
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+              {theme.categories.map((cat) => {
+                const active = selectedCategory === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setSelectedCategory(cat)}
+                    className="px-4 py-2 rounded-full text-xs font-semibold tracking-[0.1em] uppercase whitespace-nowrap transition-all duration-300"
+                    style={{
+                      backgroundColor: active ? theme.accent : theme.surface,
+                      color: active
+                        ? theme.isDark
+                          ? "#241608"
+                          : "#F9F2E7"
+                        : theme.text,
+                      border: `1px solid ${
+                        active ? theme.accent : theme.border
+                      }`,
+                    }}
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Search & Sort */}
+            <div className="flex items-center gap-2.5 shrink-0">
+              <div className="relative flex-1 sm:w-56">
+                <Search
+                  className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 opacity-60"
+                  style={{ color: theme.muted }}
+                />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Koleksiyonda ara..."
+                  className="w-full pl-9 pr-3.5 py-2 rounded-full text-xs outline-none transition-colors"
+                  style={{
+                    backgroundColor: theme.surface,
+                    border: `1px solid ${theme.border}`,
+                    color: theme.text,
+                  }}
+                />
+              </div>
+
+              <div className="relative">
+                <SlidersHorizontal
+                  className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  style={{ color: theme.accent }}
+                />
+                <select
+                  value={sortBy}
+                  onChange={(e) =>
+                    setSortBy(
+                      e.target.value as "featured" | "price-asc" | "price-desc"
+                    )
+                  }
+                  aria-label="Sıralama"
+                  className="pl-8 pr-4 py-2 rounded-full text-xs font-medium outline-none cursor-pointer appearance-none"
+                  style={{
+                    backgroundColor: theme.surface,
+                    border: `1px solid ${theme.border}`,
+                    color: theme.text,
+                  }}
+                >
+                  <option value="featured">Öne Çıkanlar</option>
+                  <option value="price-asc">Fiyat: Artan</option>
+                  <option value="price-desc">Fiyat: Azalan</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Product Grid */}
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          {loadingProducts && filteredProducts.length === 0 ? (
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5 sm:gap-7">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="space-y-3 animate-pulse">
+                  <div
+                    className="aspect-[4/5] rounded-2xl"
+                    style={{ backgroundColor: theme.surface }}
+                  />
+                  <div
+                    className="h-3 w-20 rounded"
+                    style={{ backgroundColor: theme.surface }}
+                  />
+                  <div
+                    className="h-4 w-3/4 rounded"
+                    style={{ backgroundColor: theme.surface }}
+                  />
+                </div>
+              ))}
+            </div>
+          ) : filteredProducts.length === 0 ? (
+            <div
+              className="rounded-3xl p-12 text-center space-y-3"
+              style={{
+                backgroundColor: theme.surface,
+                border: `1px solid ${theme.border}`,
+              }}
+            >
+              <p className="font-serif text-2xl">Bu filtreye uygun ürün bulunamadı.</p>
+              <p className="text-sm opacity-75">
+                Farklı bir kategori seçebilir veya aramayı temizleyebilirsiniz.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedCategory(theme.allCategoryLabel);
+                  setSearchQuery("");
+                }}
+                className="mt-2 px-5 py-2.5 rounded-full text-xs font-semibold uppercase tracking-[0.15em]"
+                style={{
+                  backgroundColor: theme.accent,
+                  color: theme.isDark ? "#241608" : "#F9F2E7",
+                }}
+              >
+                Tüm Ürünleri Göster
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5 sm:gap-7">
+              {filteredProducts.map((product, index) => (
+                <ProductCard key={product.id} product={product} index={index} />
+              ))}
+            </div>
+          )}
+        </section>
+      </main>
+
+      <Footer brand={brand} />
+    </div>
+  );
+}
