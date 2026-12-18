@@ -415,6 +415,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         isDark,
         border,
         categories,
+        showShowcase: override.showShowcase ?? true,
+        showcaseTitle: override.showcaseTitle || "Öne Çıkan Koleksiyonlar",
+        showcaseTiles: override.showcaseTiles || [],
       };
     },
     [settings.theme?.brands]

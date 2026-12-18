@@ -202,7 +202,7 @@ export function Footer({ brand }: { brand: BrandId }) {
 
       {/* Bottom Bar */}
       <div
-        className="border-t py-5 px-4 sm:px-6 lg:px-8"
+        className="border-t pt-5 pb-20 sm:pb-20 px-4 sm:px-6 lg:px-8"
         style={{ borderColor: theme.border }}
       >
         <div

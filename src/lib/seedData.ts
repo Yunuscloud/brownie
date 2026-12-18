@@ -46,6 +46,34 @@ export const DEFAULT_THEME_SETTINGS: SiteThemeSettings = {
       accent: BRANDS.brownie.accent,
       muted: BRANDS.brownie.muted,
       categories: [...BRANDS.brownie.categories],
+      showShowcase: true,
+      showcaseTitle: "Öne Çıkan Koleksiyonlar",
+      showcaseTiles: [
+        {
+          id: "tile-b-1",
+          title: "Altın Bilezikler",
+          subtitle: "El işçiliği imza tasarımlar",
+          image:
+            "https://images.unsplash.com/photo-1611591437281-460bfbe1220a?auto=format&fit=crop&w=900&q=85",
+          category: "Bilezik",
+        },
+        {
+          id: "tile-b-2",
+          title: "Özel Kesim Tesbih",
+          subtitle: "Ateş kehribarı koleksiyonu",
+          image:
+            "https://images.unsplash.com/photo-1611085583191-a3b181a88401?auto=format&fit=crop&w=900&q=85",
+          category: "Tesbih",
+        },
+        {
+          id: "tile-b-3",
+          title: "Kolyeler",
+          subtitle: "Zamansız şampanya ışıltısı",
+          image:
+            "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=900&q=85",
+          category: "Kolye",
+        },
+      ],
     },
     "brownie-bag": {
       displayName: BRANDS["brownie-bag"].displayName,
@@ -60,6 +88,34 @@ export const DEFAULT_THEME_SETTINGS: SiteThemeSettings = {
       accent: BRANDS["brownie-bag"].accent,
       muted: BRANDS["brownie-bag"].muted,
       categories: [...BRANDS["brownie-bag"].categories],
+      showShowcase: true,
+      showcaseTitle: "Seçkin Deri Vitrini",
+      showcaseTiles: [
+        {
+          id: "tile-bag-1",
+          title: "Omuz Çantaları",
+          subtitle: "İtalyan hakiki deri",
+          image:
+            "https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=900&q=85",
+          category: "Omuz Çantası",
+        },
+        {
+          id: "tile-bag-2",
+          title: "El Çantaları",
+          subtitle: "Gündüzden geceye zarafet",
+          image:
+            "https://images.unsplash.com/photo-1548036328-c9fa89d128fa?auto=format&fit=crop&w=900&q=85",
+          category: "El Çantası",
+        },
+        {
+          id: "tile-bag-3",
+          title: "Crossbody & Cüzdan",
+          subtitle: "Minimalist şehir stili",
+          image:
+            "https://images.unsplash.com/photo-1591561954557-26941169b49e?auto=format&fit=crop&w=900&q=85",
+          category: "Crossbody",
+        },
+      ],
     },
   },
 };

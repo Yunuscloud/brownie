@@ -1,4 +1,4 @@
-import { BrandId } from "@/types";
+import { BrandId, ShowcaseTile } from "@/types";
 
 export interface BrandConfig {
   id: BrandId;
@@ -18,6 +18,9 @@ export interface BrandConfig {
   allCategoryLabel: string;
   categories: string[];
   heroImage: string;
+  showShowcase?: boolean;
+  showcaseTitle?: string;
+  showcaseTiles?: ShowcaseTile[];
 }
 
 export const BRANDS: Record<BrandId, BrandConfig> = {

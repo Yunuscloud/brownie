@@ -62,6 +62,14 @@ export interface Order {
   createdAt: string;
 }
 
+export interface ShowcaseTile {
+  id: string;
+  title: string;
+  subtitle?: string;
+  image: string;
+  category?: string;
+}
+
 export interface BrandThemeOverride {
   displayName: string;
   tagline: string;
@@ -75,6 +83,9 @@ export interface BrandThemeOverride {
   accent: string;
   muted: string;
   categories: string[];
+  showShowcase?: boolean;
+  showcaseTitle?: string;
+  showcaseTiles?: ShowcaseTile[];
 }
 
 export interface SiteLayoutSettings {

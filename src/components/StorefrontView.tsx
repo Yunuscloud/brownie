@@ -174,6 +174,97 @@ export function StorefrontView({ brand }: StorefrontViewProps) {
           </div>
         </section>
 
+        {/* Editorial Showcase Collage (Managed live from Admin Theme Studio -> Görsel Vitrini) */}
+        {theme.showShowcase &&
+          theme.showcaseTiles &&
+          theme.showcaseTiles.length > 0 &&
+          !searchQuery.trim() &&
+          !showFavoritesOnly &&
+          selectedCategory === theme.allCategoryLabel && (
+            <section
+              className="mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-2"
+              style={{ maxWidth: `${layout.containerMaxWidth}px` }}
+            >
+              {theme.showcaseTitle && (
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="font-serif text-xl sm:text-2xl font-semibold tracking-tight">
+                    {theme.showcaseTitle}
+                  </h2>
+                  <span
+                    className="text-[10px] uppercase tracking-[0.2em] font-semibold opacity-75"
+                    style={{ color: theme.accent }}
+                  >
+                    {theme.displayName}
+                  </span>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 sm:gap-4">
+                {theme.showcaseTiles.map((tile, idx) => {
+                  const total = theme.showcaseTiles!.length;
+                  const spanClass =
+                    total === 1
+                      ? "md:col-span-12 aspect-[16/7]"
+                      : total === 2
+                      ? "md:col-span-6 aspect-[16/10]"
+                      : total === 3
+                      ? idx === 0
+                        ? "md:col-span-6 md:row-span-2 aspect-[4/3] md:aspect-auto md:min-h-[340px]"
+                        : "md:col-span-6 aspect-[16/8] md:min-h-[162px]"
+                      : "md:col-span-6 lg:col-span-3 aspect-[4/3]";
+
+                  return (
+                    <button
+                      key={tile.id}
+                      type="button"
+                      onClick={() => {
+                        if (
+                          tile.category &&
+                          theme.categories.includes(tile.category)
+                        ) {
+                          setSelectedCategory(tile.category);
+                        }
+                      }}
+                      className={`group relative overflow-hidden text-left transition-all ${spanClass}`}
+                      style={{
+                        borderRadius: `${layout.cardBorderRadius}px`,
+                        backgroundColor: theme.surface,
+                        border: `1px solid ${theme.border}`,
+                      }}
+                    >
+                      <img
+                        src={tile.image}
+                        alt={tile.title}
+                        loading="lazy"
+                        className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                      />
+                      <div
+                        className="absolute inset-0"
+                        style={{
+                          background:
+                            "linear-gradient(180deg, rgba(0,0,0,0.05) 35%, rgba(18,10,4,0.82) 100%)",
+                        }}
+                      />
+                      <div className="relative z-10 h-full flex flex-col justify-end p-4 sm:p-5">
+                        {tile.subtitle && (
+                          <span
+                            className="text-[10px] uppercase tracking-[0.18em] font-semibold mb-1"
+                            style={{ color: theme.accent }}
+                          >
+                            {tile.subtitle}
+                          </span>
+                        )}
+                        <span className="font-serif text-lg sm:text-xl font-semibold text-[#F8F6F2] leading-snug">
+                          {tile.title}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
         {/* Filter & Search Bar */}
         <section
           className="mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-4"
