@@ -1058,7 +1058,7 @@ export function AdminDashboard() {
                         Henüz onaylanmış satış yok (₺0)
                       </p>
                       <p className="text-xs text-gray-500 max-w-md">
-                        IBAN ve WhatsApp siparişleri siz onaylayana kadar grafiğe yansımaz. Aşağıdan test siparişi oluşturarak anında deneyebilirsiniz.
+                        PayTR ile ödenen veya IBAN / WhatsApp onayı verdiğiniz gerçek satışlar burada günlük olarak görüntülenir.
                       </p>
                     </div>
                   ) : (
@@ -1172,44 +1172,48 @@ export function AdminDashboard() {
                   )}
                 </div>
 
-                {/* RIGHT: Test Order Simulator + Low Stock Alerts */}
+                {/* RIGHT: Recent Confirmed Sales + Low Stock Alerts */}
                 <div className="lg:col-span-5 space-y-4">
-                  {/* Test Order Box */}
-                  <div className="bg-white border border-gray-200 rounded-xl p-5 space-y-3">
-                    <div>
-                      <h3 className="text-sm font-semibold text-gray-900">
-                        Test Siparişi Oluştur
+                  {/* Recent Confirmed Sales (Pure Accounting) */}
+                  <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
+                    <div className="px-4 py-3.5 border-b border-gray-100 flex items-center justify-between">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-gray-700">
+                        Son Onaylı Satışlar
                       </h3>
-                      <p className="text-xs text-gray-500 mt-0.5">
-                        Grafik ve onay sistemini tek tıkla canlı test edin:
-                      </p>
-                    </div>
-                    <div className="grid grid-cols-1 gap-2">
                       <button
                         type="button"
-                        onClick={() => handleCreateTestOrder("paytr")}
-                        className="w-full py-2.5 px-3.5 rounded-lg bg-[#241608] hover:bg-[#3A2410] text-white text-xs font-semibold flex items-center justify-between transition-colors"
+                        onClick={() => setActiveTab("orders")}
+                        className="text-[11px] font-semibold text-[#8A6228] hover:underline"
                       >
-                        <span>+ PayTR Test Siparişi (Ödendi)</span>
-                        <span className="text-[10px] text-[#C5A059]">Anında Grafiğe</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleCreateTestOrder("iban")}
-                        className="w-full py-2.5 px-3.5 rounded-lg bg-[#FAF6F0] hover:bg-[#F2EAE0] text-[#241608] border border-[#DDD4C6] text-xs font-semibold flex items-center justify-between transition-colors"
-                      >
-                        <span>+ IBAN / Havale Test Siparişi</span>
-                        <span className="text-[10px] text-[#8A6228]">Onay Bekler</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleCreateTestOrder("whatsapp")}
-                        className="w-full py-2.5 px-3.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-xs font-semibold flex items-center justify-between transition-colors"
-                      >
-                        <span>+ WhatsApp Test Siparişi</span>
-                        <span className="text-[10px] text-emerald-700">Onay Bekler</span>
+                        Tüm Siparişler
                       </button>
                     </div>
+                    {paidOrders.length === 0 ? (
+                      <div className="p-5 text-center text-xs text-gray-400">
+                        Henüz onaylanmış satış kaydı yok.
+                      </div>
+                    ) : (
+                      <div className="divide-y divide-gray-100 max-h-[210px] overflow-y-auto">
+                        {paidOrders.slice(0, 5).map((order) => (
+                          <div
+                            key={order.id}
+                            className="px-4 py-3 flex items-center justify-between gap-2 text-xs"
+                          >
+                            <div className="min-w-0">
+                              <p className="font-semibold text-gray-900 truncate">
+                                {order.customerName}
+                              </p>
+                              <p className="text-[11px] text-gray-500 truncate">
+                                {order.items.map((i) => i.title).join(", ")}
+                              </p>
+                            </div>
+                            <span className="font-bold text-emerald-700 shrink-0">
+                              +{formatPrice(order.total)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   {/* Low Stock Alert Box */}
