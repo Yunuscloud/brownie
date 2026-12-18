@@ -3,7 +3,7 @@
 import React, { useCallback, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { ArrowRight, GripVertical, Sparkles, ChevronLeft, ChevronRight } from "lucide-react";
+import { GripVertical, ChevronLeft, ChevronRight } from "lucide-react";
 import { BrandId } from "@/types";
 import { useStore } from "@/context/StoreContext";
 
@@ -83,48 +83,28 @@ export function SplitHero() {
       >
         {/* Subtle Editorial Background Image */}
         <div
-          className="absolute inset-0 bg-cover bg-center opacity-20"
+          className="absolute inset-0 bg-cover bg-center opacity-28"
           style={{ backgroundImage: `url(${brownieBag.heroImage})` }}
         />
-        {/* Dynamic Gradient Overlay */}
+        {/* Calm Warm Cream Gradient Overlay */}
         <div
           className="absolute inset-0"
           style={{
-            background: `linear-gradient(135deg, ${brownieBag.bg}E0 0%, ${brownieBag.surface}EB 60%, ${brownieBag.bg}F2 100%)`,
+            background: `linear-gradient(135deg, ${brownieBag.bg}D8 0%, ${brownieBag.surface}E6 55%, ${brownieBag.bg}F0 100%)`,
           }}
         />
-        {/* Decorative Corner Frame */}
-        <div
-          className="absolute inset-4 sm:inset-6 pointer-events-none"
-          style={{ border: `1px solid ${brownieBag.border}` }}
-        />
 
-        {/* Right Side Content Column (anchored in right half on both desktop & mobile!) */}
-        <div className="relative z-10 w-1/2 h-full flex flex-col items-center justify-center px-3 sm:px-8 md:px-12 text-center">
+        {/* Right Side Content Column */}
+        <div className="relative z-10 w-1/2 h-full flex flex-col items-center justify-center px-4 sm:px-10 md:px-14 text-center">
           <motion.div
             animate={{
               opacity: enteringBrand === "brownie" ? 0 : 1,
-              scale: splitPercent < 42 ? 1.03 : 1,
+              scale: splitPercent < 42 ? 1.02 : 1,
             }}
             transition={{ duration: 0.35 }}
-            className="max-w-md flex flex-col items-center space-y-3 sm:space-y-5"
+            className="max-w-sm flex flex-col items-center space-y-4 sm:space-y-6"
           >
-            <span
-              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1 rounded-full text-[9px] sm:text-[11px] uppercase tracking-[0.18em] sm:tracking-[0.24em] backdrop-blur-sm"
-              style={{
-                border: `1px solid ${brownieBag.accent}66`,
-                color: brownieBag.text,
-                backgroundColor: `${brownieBag.surface}D9`,
-              }}
-            >
-              <Sparkles
-                className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0"
-                style={{ color: brownieBag.accent }}
-              />
-              <span className="truncate">{brownieBag.tagline}</span>
-            </span>
-
-            <div className="w-32 sm:w-56 lg:w-68 h-14 sm:h-24 flex items-center justify-center rounded-xl overflow-hidden">
+            <div className="w-32 sm:w-56 lg:w-64 h-14 sm:h-24 flex items-center justify-center">
               <img
                 src={brownieBag.logo}
                 alt={`${brownieBag.displayName} Logo`}
@@ -133,31 +113,30 @@ export function SplitHero() {
             </div>
 
             <p
-              className="font-serif text-sm sm:text-xl lg:text-2xl tracking-wide leading-snug"
+              className="font-serif text-base sm:text-2xl lg:text-[26px] tracking-tight leading-snug"
               style={{ color: brownieBag.text }}
             >
               {brownieBag.subtitle}
             </p>
 
             <p
-              className="hidden sm:block text-xs lg:text-sm leading-relaxed max-w-sm"
+              className="hidden sm:block text-sm leading-relaxed max-w-xs opacity-80"
               style={{ color: brownieBag.muted }}
             >
               {brownieBag.description}
             </p>
 
-            <div className="pt-1 sm:pt-2">
+            <div className="pt-2">
               <button
                 type="button"
                 onClick={() => enterBrand("brownie-bag")}
-                className="inline-flex items-center gap-1.5 sm:gap-3 px-3.5 sm:px-7 py-2 sm:py-3.5 rounded-full text-[10px] sm:text-xs font-semibold uppercase tracking-[0.14em] sm:tracking-[0.2em] active:scale-95 transition-all shadow-lg hover:brightness-110"
+                className="px-6 sm:px-8 py-2.5 sm:py-3.5 text-xs sm:text-[13px] font-medium tracking-[0.14em] uppercase active:scale-[0.98] transition-all hover:opacity-90"
                 style={{
                   backgroundColor: brownieBag.text,
                   color: brownieBag.bg,
                 }}
               >
-                <span>Keşfet</span>
-                <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                Koleksiyonu Gör
               </button>
             </div>
           </motion.div>
@@ -176,78 +155,60 @@ export function SplitHero() {
       >
         {/* Subtle Editorial Background Image */}
         <div
-          className="absolute inset-0 bg-cover bg-center opacity-20"
+          className="absolute inset-0 bg-cover bg-center opacity-25"
           style={{ backgroundImage: `url(${brownie.heroImage})` }}
         />
-        {/* Dynamic Gradient Overlay */}
+        {/* Calm Espresso Gradient Overlay */}
         <div
           className="absolute inset-0"
           style={{
-            background: `radial-gradient(circle at 30% 50%, ${brownie.surface}B0 0%, ${brownie.bg}F0 85%)`,
+            background: `linear-gradient(135deg, ${brownie.bg}EB 0%, ${brownie.surface}D8 55%, ${brownie.bg}F2 100%)`,
           }}
         />
-        {/* Subtle Gold Corner Frame */}
-        <div
-          className="absolute inset-4 sm:inset-6 pointer-events-none"
-          style={{ border: `1px solid ${brownie.border}` }}
-        />
 
-        {/* Left Side Content Column (anchored in left half on both desktop & mobile!) */}
-        <div className="relative z-10 w-1/2 h-full flex flex-col items-center justify-center px-3 sm:px-8 md:px-12 text-center">
+        {/* Left Side Content Column */}
+        <div className="relative z-10 w-1/2 h-full flex flex-col items-center justify-center px-4 sm:px-10 md:px-14 text-center">
           <motion.div
             animate={{
               opacity: enteringBrand === "brownie-bag" ? 0 : 1,
-              scale: splitPercent > 58 ? 1.03 : 1,
+              scale: splitPercent > 58 ? 1.02 : 1,
             }}
             transition={{ duration: 0.35 }}
-            className="max-w-md flex flex-col items-center space-y-3 sm:space-y-5"
+            className="max-w-sm flex flex-col items-center space-y-4 sm:space-y-6"
           >
-            <span
-              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1 rounded-full text-[9px] sm:text-[11px] uppercase tracking-[0.18em] sm:tracking-[0.24em] backdrop-blur-sm"
-              style={{
-                border: `1px solid ${brownie.accent}73`,
-                color: brownie.accent,
-                backgroundColor: `${brownie.surface}B3`,
-              }}
-            >
-              <Sparkles className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" />
-              <span className="truncate">{brownie.tagline}</span>
-            </span>
-
-            <div className="w-32 sm:w-56 lg:w-68 h-14 sm:h-24 flex items-center justify-center rounded-xl overflow-hidden">
+            <div className="w-32 sm:w-56 lg:w-64 h-14 sm:h-24 flex items-center justify-center">
               <img
                 src={brownie.logo}
                 alt={`${brownie.displayName} Logo`}
-                className="w-full h-full object-contain drop-shadow-2xl"
+                className="w-full h-full object-contain"
               />
             </div>
 
             <p
-              className="font-serif text-sm sm:text-xl lg:text-2xl tracking-wide leading-snug"
+              className="font-serif text-base sm:text-2xl lg:text-[26px] tracking-tight leading-snug"
               style={{ color: brownie.text }}
             >
               {brownie.subtitle}
             </p>
 
             <p
-              className="hidden sm:block text-xs lg:text-sm leading-relaxed max-w-sm"
+              className="hidden sm:block text-sm leading-relaxed max-w-xs opacity-80"
               style={{ color: brownie.muted }}
             >
               {brownie.description}
             </p>
 
-            <div className="pt-1 sm:pt-2">
+            <div className="pt-2">
               <button
                 type="button"
                 onClick={() => enterBrand("brownie")}
-                className="inline-flex items-center gap-1.5 sm:gap-3 px-3.5 sm:px-7 py-2 sm:py-3.5 rounded-full text-[10px] sm:text-xs font-semibold uppercase tracking-[0.14em] sm:tracking-[0.2em] active:scale-95 transition-all shadow-xl hover:brightness-110"
+                className="px-6 sm:px-8 py-2.5 sm:py-3.5 text-xs sm:text-[13px] font-medium tracking-[0.14em] uppercase active:scale-[0.98] transition-all hover:opacity-90"
                 style={{
                   backgroundColor: brownie.accent,
                   color: brownie.bg,
                 }}
               >
-                <span>Keşfet</span>
-                <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                Koleksiyonu Gör
               </button>
             </div>
           </motion.div>
@@ -314,13 +275,13 @@ export function SplitHero() {
           }}
           className="absolute top-0 bottom-0 -ml-6 w-12 z-40 flex items-center justify-center cursor-ew-resize group"
         >
-          {/* Crisp Vertical Divider Line */}
-          <div className="w-[2px] h-full bg-gradient-to-b from-[#C5A059]/20 via-[#C5A059] to-[#C5A059]/20 shadow-[0_0_16px_rgba(197,160,89,0.65)]" />
+          {/* Clean Hairline Divider (no heavy glow) */}
+          <div className="w-[1px] h-full bg-[#C5A059]/70" />
 
-          {/* Circular Photoshop-Style Drag Knob */}
+          {/* Tactile Minimalist Drag Handle */}
           <div
-            className={`absolute top-1/2 -translate-y-1/2 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#1C1107]/95 border-2 border-[#C5A059] text-[#F8F6F2] shadow-[0_10px_30px_rgba(0,0,0,0.55)] flex items-center justify-center transition-transform duration-200 ${
-              isDragging ? "scale-115 ring-4 ring-[#C5A059]/30" : "group-hover:scale-110"
+            className={`absolute top-1/2 -translate-y-1/2 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#1C1107]/90 border border-[#C5A059]/80 text-[#F8F6F2] shadow-lg flex items-center justify-center transition-transform duration-200 ${
+              isDragging ? "scale-110" : "group-hover:scale-105"
             }`}
           >
             <ChevronLeft className="w-3.5 h-3.5 text-[#C5A059] -mr-0.5" />

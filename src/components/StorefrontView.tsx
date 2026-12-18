@@ -1,11 +1,12 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
-import { Search, SlidersHorizontal, Sparkles } from "lucide-react";
+import { Search, SlidersHorizontal } from "lucide-react";
 import { BrandId } from "@/types";
-import { BRANDS } from "@/lib/brands";
+import { formatPrice } from "@/lib/utils";
 import { useStore } from "@/context/StoreContext";
 import { Header } from "./Header";
 import { Footer } from "./Footer";
@@ -151,29 +152,17 @@ export function StorefrontView({ brand }: StorefrontViewProps) {
                   : ""
               }`}
             >
-              <span
-                className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-semibold uppercase tracking-[0.22em]"
-                style={{
-                  backgroundColor: theme.surface,
-                  color: theme.accent,
-                  border: `1px solid ${theme.border}`,
-                }}
-              >
-                <Sparkles className="w-3 h-3" />
-                {theme.displayName} Koleksiyonu
-              </span>
-
               <h1
-                className="font-serif font-semibold tracking-tight leading-tight"
+                className="font-serif font-medium tracking-tight leading-[1.12]"
                 style={{
-                  fontSize: `clamp(24px, 6vw, ${layout.heroTitleSize}px)`,
+                  fontSize: `clamp(26px, 5.5vw, ${layout.heroTitleSize}px)`,
                 }}
               >
                 {theme.tagline}
               </h1>
 
               <p
-                className="text-sm sm:text-base leading-relaxed max-w-xl"
+                className="text-sm sm:text-[15px] leading-relaxed max-w-xl"
                 style={{ color: theme.muted }}
               >
                 {theme.description}
@@ -433,6 +422,84 @@ export function StorefrontView({ brand }: StorefrontViewProps) {
             </div>
           )}
         </section>
+
+        {/* Scale-Changing Signature Editorial Spotlight (Real Flagship Piece) */}
+        {!searchQuery.trim() &&
+          !showFavoritesOnly &&
+          filteredProducts.length > 0 && (() => {
+            const spotlight =
+              filteredProducts.find((p) => p.featured) || filteredProducts[0];
+            const effPrice =
+              spotlight.discountPrice && spotlight.discountPrice < spotlight.price
+                ? spotlight.discountPrice
+                : spotlight.price;
+            return (
+              <section
+                className="mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-4"
+                style={{ maxWidth: `${layout.containerMaxWidth}px` }}
+              >
+                <div
+                  className="grid grid-cols-1 lg:grid-cols-12 overflow-hidden"
+                  style={{
+                    borderRadius: `${layout.cardBorderRadius}px`,
+                    backgroundColor: theme.surface,
+                    border: `1px solid ${theme.border}`,
+                  }}
+                >
+                  <div className="lg:col-span-6 relative aspect-[4/3] lg:aspect-auto lg:min-h-[380px] overflow-hidden">
+                    <img
+                      src={spotlight.images[0]}
+                      alt={spotlight.title}
+                      loading="lazy"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div className="lg:col-span-6 p-7 sm:p-10 lg:p-14 flex flex-col justify-center space-y-5">
+                    <p
+                      className="text-xs font-medium uppercase tracking-[0.18em]"
+                      style={{ color: theme.accent }}
+                    >
+                      İmza Parça — {spotlight.category}
+                    </p>
+                    <h2 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-medium leading-tight">
+                      {spotlight.title}
+                    </h2>
+                    <p
+                      className="text-sm leading-relaxed line-clamp-3"
+                      style={{ color: theme.muted }}
+                    >
+                      {spotlight.description}
+                    </p>
+                    {(spotlight.material || spotlight.dimensions) && (
+                      <div
+                        className="pt-2 border-t text-xs space-y-1 opacity-80"
+                        style={{ borderColor: theme.border }}
+                      >
+                        {spotlight.material && <p>{spotlight.material}</p>}
+                        {spotlight.dimensions && <p>{spotlight.dimensions}</p>}
+                      </div>
+                    )}
+                    <div className="pt-2 flex flex-wrap items-center gap-5">
+                      <span className="text-xl font-semibold">
+                        {formatPrice(effPrice)}
+                      </span>
+                      <Link
+                        href={`/product/${spotlight.id}`}
+                        className="px-6 py-3 text-xs font-semibold uppercase tracking-[0.15em] transition-opacity hover:opacity-85"
+                        style={{
+                          borderRadius: `${Math.min(layout.buttonBorderRadius, 12)}px`,
+                          backgroundColor: theme.accent,
+                          color: theme.isDark ? "#241608" : "#F9F2E7",
+                        }}
+                      >
+                        Parçayı İncele
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              </section>
+            );
+          })()}
       </main>
 
       <Footer brand={brand} />

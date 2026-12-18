@@ -744,7 +744,7 @@ export function AdminDashboard() {
       <div className="p-3 border-t border-white/[0.06]">
         <div className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-white/[0.03]">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-full bg-indigo-500/20 text-indigo-300 flex items-center justify-center text-xs font-bold shrink-0">
+            <div className="w-8 h-8 rounded-full bg-[#F5EFE6]0/20 text-[#C5A059] flex items-center justify-center text-xs font-bold shrink-0">
               {currentUserDisplay.charAt(0).toUpperCase()}
             </div>
             {!sidebarCollapsed && (
@@ -813,7 +813,7 @@ export function AdminDashboard() {
               onChange={(e) =>
                 setChannelFilter(e.target.value as "all" | BrandId)
               }
-              className="px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-medium text-gray-700 bg-white outline-none focus:border-indigo-500"
+              className="px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-medium text-gray-700 bg-white outline-none focus:border-[#A67C3B]"
             >
               <option value="all">Tüm Satış Kanalları</option>
               <option value="brownie">BROWNİE (Takı &amp; Aksesuar)</option>
@@ -838,7 +838,7 @@ export function AdminDashboard() {
                 setEditingProduct(null);
                 setModalOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors shadow-sm"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#241608] hover:bg-[#3A2410] text-white text-xs font-semibold transition-colors shadow-sm"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Ürün Ekle</span>
@@ -858,7 +858,7 @@ export function AdminDashboard() {
         <main className="flex-1 p-4 sm:p-6 max-w-[1440px] w-full mx-auto space-y-5">
           {loadingData && products.length === 0 ? (
             <div className="py-24 flex items-center justify-center text-gray-400">
-              <Loader2 className="w-6 h-6 animate-spin text-indigo-600" />
+              <Loader2 className="w-6 h-6 animate-spin text-[#8A6228]" />
             </div>
           ) : null}
 
@@ -902,7 +902,7 @@ export function AdminDashboard() {
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-4 text-xs text-gray-500">
                       <span className="inline-flex items-center gap-1.5 font-medium text-gray-700">
-                        <span className="w-3 h-0.5 rounded bg-indigo-600 inline-block" />
+                        <span className="w-3 h-0.5 rounded bg-[#241608] inline-block" />
                         Bu dönem
                       </span>
                       <span className="inline-flex items-center gap-1.5">
@@ -1016,7 +1016,7 @@ export function AdminDashboard() {
                 <div className="bg-white border border-gray-200 rounded-xl p-4 flex flex-col justify-between gap-2">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-medium text-gray-600 flex items-center gap-2">
-                      <ShoppingCart className="w-4 h-4 text-indigo-600" />
+                      <ShoppingCart className="w-4 h-4 text-[#8A6228]" />
                       WhatsApp / Manuel Sipariş
                     </span>
                     <span className="text-[11px] font-semibold text-gray-600 bg-gray-100 px-2 py-0.5 rounded">
@@ -1086,7 +1086,7 @@ export function AdminDashboard() {
                       value={productSearch}
                       onChange={(e) => setProductSearch(e.target.value)}
                       placeholder="Ürün veya kategori ara..."
-                      className="pl-8 pr-3 py-1.5 rounded-lg border border-gray-200 text-xs outline-none focus:border-indigo-500 w-52"
+                      className="pl-8 pr-3 py-1.5 rounded-lg border border-gray-200 text-xs outline-none focus:border-[#A67C3B] w-52"
                     />
                   </div>
                   {isFirebaseConfigured && (
@@ -1161,7 +1161,7 @@ export function AdminDashboard() {
                             onClick={() => handleToggleActive(p)}
                             className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold ${
                               p.active
-                                ? "bg-indigo-50 text-indigo-700"
+                                ? "bg-[#F5EFE6] text-[#8A6228]"
                                 : "bg-gray-100 text-gray-500"
                             }`}
                           >
@@ -1184,7 +1184,7 @@ export function AdminDashboard() {
                                 setEditingProduct(p);
                                 setModalOpen(true);
                               }}
-                              className="p-1.5 rounded-lg text-gray-500 hover:text-indigo-600 hover:bg-indigo-50"
+                              className="p-1.5 rounded-lg text-gray-500 hover:text-[#8A6228] hover:bg-[#F5EFE6]"
                               title="Düzenle"
                             >
                               <Pencil className="w-3.5 h-3.5" />
@@ -1212,7 +1212,7 @@ export function AdminDashboard() {
             <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
               <div className="p-5 border-b border-gray-200">
                 <h2 className="text-base font-semibold text-gray-900 flex items-center gap-2">
-                  <PackageCheck className="w-4 h-4 text-indigo-600" />
+                  <PackageCheck className="w-4 h-4 text-[#8A6228]" />
                   Hızlı Stok &amp; Fiyat Güncelleme
                 </h2>
                 <p className="text-xs text-gray-500 mt-0.5">
@@ -1258,7 +1258,7 @@ export function AdminDashboard() {
                           <span className="text-xs text-gray-500">
                             ({order.customerPhone})
                           </span>
-                          <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-indigo-50 text-indigo-700">
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#F5EFE6] text-[#8A6228]">
                             {PAYMENT_STATUS_LABELS[order.paymentStatus]}
                           </span>
                         </div>
@@ -1407,7 +1407,7 @@ export function AdminDashboard() {
                 </div>
                 <button
                   type="submit"
-                  className="w-full py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold"
+                  className="w-full py-2.5 rounded-lg bg-[#241608] hover:bg-[#3A2410] text-white text-xs font-semibold"
                 >
                   Kuponu Oluştur
                 </button>
@@ -1430,7 +1430,7 @@ export function AdminDashboard() {
                           <span className="font-mono font-bold text-sm text-gray-900">
                             {c.code}
                           </span>
-                          <span className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[11px] font-semibold">
+                          <span className="px-2 py-0.5 rounded bg-[#F5EFE6] text-[#8A6228] text-[11px] font-semibold">
                             {c.type === "percentage"
                               ? `%${c.value}`
                               : formatPrice(c.value)}
@@ -1490,7 +1490,7 @@ export function AdminDashboard() {
                 className="lg:col-span-5 bg-white border border-gray-200 rounded-xl p-5 space-y-4"
               >
                 <div className="flex items-center gap-2">
-                  <UserPlus className="w-4 h-4 text-indigo-600" />
+                  <UserPlus className="w-4 h-4 text-[#8A6228]" />
                   <h2 className="text-base font-semibold text-gray-900">
                     Yeni Yönetici / Kullanıcı Ekle
                   </h2>
@@ -1585,7 +1585,7 @@ export function AdminDashboard() {
                 </div>
                 <button
                   type="submit"
-                  className="w-full py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold"
+                  className="w-full py-2.5 rounded-lg bg-[#241608] hover:bg-[#3A2410] text-white text-xs font-semibold"
                 >
                   Kullanıcıyı Kaydet
                 </button>
@@ -1604,7 +1604,7 @@ export function AdminDashboard() {
                       className="p-4 flex items-center justify-between gap-3"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-9 h-9 rounded-full bg-indigo-50 text-indigo-700 flex items-center justify-center font-bold text-xs shrink-0">
+                        <div className="w-9 h-9 rounded-full bg-[#F5EFE6] text-[#8A6228] flex items-center justify-center font-bold text-xs shrink-0">
                           {u.fullName.charAt(0).toUpperCase()}
                         </div>
                         <div className="min-w-0">
@@ -1619,7 +1619,7 @@ export function AdminDashboard() {
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-gray-100 text-gray-700">
-                          <Shield className="w-3 h-3 text-indigo-600" />
+                          <Shield className="w-3 h-3 text-[#8A6228]" />
                           {ROLE_LABELS[u.role]}
                         </span>
                         <button
@@ -1770,7 +1770,7 @@ export function AdminDashboard() {
                   onChange={(e) =>
                     setSettings({ ...settings, paytrEnabled: e.target.checked })
                   }
-                  className="rounded accent-indigo-600"
+                  className="rounded accent-[#241608]"
                 />
                 <span>PayTR Kredi Kartı Ödeme Seçeneğini Göster</span>
               </label>
@@ -1802,7 +1802,7 @@ export function AdminDashboard() {
                           },
                         })
                       }
-                      className="rounded accent-indigo-600"
+                      className="rounded accent-[#241608]"
                     />
                     <span>Aktif</span>
                   </label>
@@ -1910,7 +1910,7 @@ export function AdminDashboard() {
                 <button
                   type="submit"
                   disabled={savingSettings}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold disabled:opacity-60"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#241608] hover:bg-[#3A2410] text-white text-xs font-semibold disabled:opacity-60"
                 >
                   {savingSettings && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   <span>Ayarları Kaydet</span>
@@ -1962,7 +1962,7 @@ function SidebarItem({
         active
           ? "bg-[#222226] text-white"
           : highlight
-          ? "text-indigo-300 hover:bg-indigo-500/15 hover:text-indigo-200"
+          ? "text-[#C5A059] hover:bg-[#C5A059]/15 hover:text-[#E2C27D]"
           : "text-gray-300 hover:bg-white/[0.06] hover:text-white"
       }`}
     >
@@ -1993,7 +1993,7 @@ function KpiBox({
   return (
     <div
       className={`p-4 sm:p-5 border-r border-b lg:border-b-0 border-gray-100 last:border-r-0 relative ${
-        active ? "bg-indigo-50/20" : ""
+        active ? "bg-[#FAF6F0]" : ""
       }`}
     >
       <p className="text-xs text-gray-500 font-medium">{title}</p>
@@ -2006,7 +2006,7 @@ function KpiBox({
         </span>
       </div>
       {active && (
-        <div className="absolute bottom-0 left-0 right-0 h-[2.5px] bg-indigo-600" />
+        <div className="absolute bottom-0 left-0 right-0 h-[2.5px] bg-[#241608]" />
       )}
     </div>
   );
@@ -2074,7 +2074,7 @@ function QuickStockRow({
               setSaving(false);
             }
           }}
-          className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-40"
+          className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#241608] text-white hover:bg-[#3A2410] disabled:opacity-40"
         >
           {saving ? "..." : "Kaydet"}
         </button>
