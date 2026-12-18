@@ -72,32 +72,32 @@ export function Header({
 
       {/* Main Navigation Row */}
       <div
-        className="mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3"
+        className="mx-auto px-2.5 sm:px-6 lg:px-8 flex items-center justify-between gap-1.5 sm:gap-3"
         style={{
           maxWidth: `${layout.containerMaxWidth}px`,
-          height: `${layout.headerHeight}px`,
+          minHeight: `${Math.max(56, Math.min(layout.headerHeight, 96))}px`,
         }}
       >
         {/* Left: Split-Screen Home Button + Brand Logo */}
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 shrink">
           <Link
             href="/"
             title="Çift Vitrin Ana Sayfa"
-            className="p-2 rounded-full transition-opacity hover:opacity-75 shrink-0"
+            className="p-1.5 sm:p-2 rounded-full transition-opacity hover:opacity-75 shrink-0"
             style={{
               backgroundColor: theme.surface,
               border: `1px solid ${theme.border}`,
             }}
           >
-            <LayoutGrid className="w-4 h-4" style={{ color: theme.accent }} />
+            <LayoutGrid className="w-3.5 h-3.5 sm:w-4 sm:h-4" style={{ color: theme.accent }} />
           </Link>
 
           <Link
             href={`/shop/${brand}`}
-            className="flex items-center gap-2.5 group shrink-0"
+            className="flex items-center group shrink-0"
           >
             <div
-              className="h-10 sm:h-12 rounded-lg overflow-hidden flex items-center justify-center p-1 transition-transform duration-300 group-hover:scale-[1.02]"
+              className="h-9 sm:h-12 max-w-[78px] sm:max-w-none rounded-lg overflow-hidden flex items-center justify-center p-1 transition-transform duration-300 group-hover:scale-[1.02]"
               style={{
                 width: `${layout.logoWidth}px`,
                 backgroundColor: theme.bg,
@@ -115,7 +115,7 @@ export function Header({
 
         {/* Center: Instant Brand Switcher Pill */}
         <div
-          className="flex items-center p-1 rounded-full shrink-0"
+          className="flex items-center p-0.5 sm:p-1 rounded-full shrink-0"
           style={{
             backgroundColor: theme.surface,
             border: `1px solid ${theme.border}`,
@@ -133,7 +133,7 @@ export function Header({
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => handleSwitch(id)}
-                className="relative px-3 sm:px-5 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-semibold tracking-[0.12em] transition-colors duration-300"
+                className="relative px-2 sm:px-5 py-1.5 sm:py-2 rounded-full text-[9px] sm:text-xs font-semibold tracking-[0.06em] sm:tracking-[0.12em] transition-colors duration-300"
                 style={{
                   color: isActive ? targetTheme.text : theme.muted,
                 }}

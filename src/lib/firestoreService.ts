@@ -79,6 +79,16 @@ function mergeStoreSettings(partial?: Partial<StoreSettings>): StoreSettings {
   return {
     ...DEFAULT_SETTINGS,
     ...(partial || {}),
+    ibanInfo: {
+      ...(DEFAULT_SETTINGS.ibanInfo || {
+        enabled: true,
+        bankName: "Garanti BBVA",
+        accountHolder: "BROWNİE LUXURY",
+        iban: "TR00 0006 2000 0000 0000 0000 00",
+        note: "Havale/EFT açıklama kısmına ad soyadınızı veya sipariş numaranızı yazmayı unutmayınız.",
+      }),
+      ...(partial?.ibanInfo || {}),
+    },
     theme: {
       layout: mergedLayout,
       brands: mergedBrands,

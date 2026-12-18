@@ -98,6 +98,13 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   freeShippingLimit: 2500,
   shippingFee: 120,
   paytrEnabled: true,
+  ibanInfo: {
+    enabled: true,
+    bankName: "Garanti BBVA",
+    accountHolder: "BROWNİE LUXURY",
+    iban: "TR00 0006 2000 0000 0000 0000 00",
+    note: "Havale/EFT açıklama kısmına ad soyadınızı veya sipariş numaranızı yazmayı unutmayınız.",
+  },
   storeEmail: "iletisim@brownieluxury.com",
   instagramUrl: "https://instagram.com",
   theme: DEFAULT_THEME_SETTINGS,

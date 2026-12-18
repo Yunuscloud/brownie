@@ -10,7 +10,9 @@ import {
 } from "lucide-react";
 import { BrandId, Product, ProductVariant } from "@/types";
 import { slugify } from "@/lib/utils";
-import { isCloudinaryConfigured, uploadToCloudinary } from "@/lib/cloudinary";
+import { uploadToCloudinary } from "@/lib/cloudinary";
+import { saveStoreSettings } from "@/lib/firestoreService";
+import { DEFAULT_LAYOUT_SETTINGS, DEFAULT_THEME_SETTINGS } from "@/lib/seedData";
 import { useStore } from "@/context/StoreContext";
 
 interface ProductFormModalProps {
@@ -24,7 +26,7 @@ export function ProductFormModal({
   onClose,
   onSave,
 }: ProductFormModalProps) {
-  const { getBrandTheme } = useStore();
+  const { getBrandTheme, settings, refreshSettings } = useStore();
   const [brand, setBrand] = useState<BrandId>(
     initialProduct?.brand || "brownie"
   );
@@ -34,8 +36,58 @@ export function ProductFormModal({
   );
 
   const [category, setCategory] = useState<string>(
-    initialProduct?.category || brandCategories[0]
+    initialProduct?.category || brandCategories[0] || ""
   );
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [addingCategory, setAddingCategory] = useState(false);
+
+  const handleAddCategory = async () => {
+    const trimmed = newCategoryName.trim();
+    if (!trimmed) return;
+    if (brandCategories.includes(trimmed)) {
+      setCategory(trimmed);
+      setNewCategoryName("");
+      return;
+    }
+    setAddingCategory(true);
+    try {
+      const currentBrandTheme = {
+        ...DEFAULT_THEME_SETTINGS.brands[brand],
+        ...(settings.theme?.brands?.[brand] || {}),
+      };
+      const updatedCategories = [...currentBrandTheme.categories, trimmed];
+      await saveStoreSettings({
+        ...settings,
+        theme: {
+          layout: {
+            ...DEFAULT_LAYOUT_SETTINGS,
+            ...(settings.theme?.layout || {}),
+          },
+          brands: {
+            brownie:
+              brand === "brownie"
+                ? { ...currentBrandTheme, categories: updatedCategories }
+                : {
+                    ...DEFAULT_THEME_SETTINGS.brands.brownie,
+                    ...(settings.theme?.brands?.brownie || {}),
+                  },
+            "brownie-bag":
+              brand === "brownie-bag"
+                ? { ...currentBrandTheme, categories: updatedCategories }
+                : {
+                    ...DEFAULT_THEME_SETTINGS.brands["brownie-bag"],
+                    ...(settings.theme?.brands?.["brownie-bag"] || {}),
+                  },
+          },
+        },
+      });
+      await refreshSettings();
+      setCategory(trimmed);
+      setNewCategoryName("");
+    } finally {
+      setAddingCategory(false);
+    }
+  };
   const [title, setTitle] = useState(initialProduct?.title || "");
   const [description, setDescription] = useState(
     initialProduct?.description || ""
@@ -157,11 +209,11 @@ export function ProductFormModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-      <div className="w-full max-w-2xl rounded-3xl bg-[#241608] border border-[#C5A059]/30 text-[#F8F6F2] shadow-2xl my-8 overflow-hidden">
+    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto">
+      <div className="w-full max-w-2xl rounded-t-3xl sm:rounded-3xl bg-[#241608] border border-[#C5A059]/30 text-[#F8F6F2] shadow-2xl sm:my-6 overflow-hidden">
         {/* Header */}
-        <div className="px-6 py-5 border-b border-[#C5A059]/20 flex items-center justify-between">
-          <h3 className="font-serif text-2xl font-semibold">
+        <div className="px-4 sm:px-6 py-4 sm:py-5 border-b border-[#C5A059]/20 flex items-center justify-between">
+          <h3 className="font-serif text-xl sm:text-2xl font-semibold">
             {initialProduct ? "Ürünü Düzenle" : "Yeni Ürün Ekle"}
           </h3>
           <button
@@ -175,7 +227,7 @@ export function ProductFormModal({
 
         <form
           onSubmit={handleSubmit}
-          className="p-6 space-y-5 max-h-[78vh] overflow-y-auto"
+          className="p-4 sm:p-6 space-y-5 max-h-[82dvh] sm:max-h-[78vh] overflow-y-auto"
         >
           {/* Brand & Category */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -201,7 +253,7 @@ export function ProductFormModal({
               </div>
             </div>
 
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <label className="text-xs font-semibold uppercase tracking-wider text-[#C5A059]">
                 Kategori *
               </label>
@@ -216,6 +268,34 @@ export function ProductFormModal({
                   </option>
                 ))}
               </select>
+              <div className="flex gap-1.5">
+                <input
+                  type="text"
+                  value={newCategoryName}
+                  onChange={(e) => setNewCategoryName(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleAddCategory();
+                    }
+                  }}
+                  placeholder="Yeni kategori adı..."
+                  className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[#2F1E0E] border border-[#C5A059]/25 text-xs outline-none"
+                />
+                <button
+                  type="button"
+                  disabled={addingCategory || !newCategoryName.trim()}
+                  onClick={handleAddCategory}
+                  className="px-3 py-2 rounded-xl bg-[#C5A059] text-[#241608] text-xs font-semibold inline-flex items-center gap-1 shrink-0 disabled:opacity-50"
+                >
+                  {addingCategory ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Plus className="w-3.5 h-3.5" />
+                  )}
+                  <span>Kategori Ekle</span>
+                </button>
+              </div>
             </div>
           </div>
 
@@ -319,10 +399,10 @@ export function ProductFormModal({
             </div>
           </div>
 
-          {/* Cloudinary Drag & Drop Multi-Image Upload */}
+          {/* Multi-Image Upload (Device + URL) */}
           <div className="space-y-2.5">
             <label className="text-xs font-semibold uppercase tracking-wider text-[#C5A059] block">
-              Ürün Görselleri (Cloudinary Otomatik WebP)
+              Ürün Görselleri (Cihazdan Yükle veya Link Ekle)
             </label>
 
             <label
@@ -340,20 +420,21 @@ export function ProductFormModal({
               )}
               <span className="text-xs font-medium">
                 {uploading
-                  ? "Cloudinary'ye yükleniyor..."
-                  : "Fotoğrafları sürükleyip bırakın veya seçmek için tıklayın"}
+                  ? "Fotoğraf optimize ediliyor ve yükleniyor..."
+                  : "Cihazınızdan fotoğraf seçin veya sürükleyip bırakın"}
               </span>
               <span className="text-[11px] text-[#B5A592]">
-                {isCloudinaryConfigured()
-                  ? "Unsigned Preset aktif • Otomatik WebP optimizasyonu"
-                  : "Cloudinary .env.local anahtarları girilmemişse aşağıdan URL ekleyebilirsiniz"}
+                Telefon &amp; bilgisayardan çoklu yükleme desteklenir • Otomatik WebP sıkıştırma
               </span>
               <input
                 type="file"
                 multiple
                 accept="image/*"
                 className="hidden"
-                onChange={(e) => handleFileUpload(e.target.files)}
+                onChange={(e) => {
+                  handleFileUpload(e.target.files);
+                  e.target.value = "";
+                }}
               />
             </label>
 

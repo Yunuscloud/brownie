@@ -17,6 +17,8 @@ import {
   AlertCircle,
   Loader2,
   Sparkles,
+  Landmark,
+  Copy,
 } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
 import { TURKEY_CITIES_SORTED } from "@/lib/turkeyLocations";
@@ -74,13 +76,33 @@ export default function CheckoutPage() {
   );
 
   // Step 3: Payment
-  const [paymentMethod, setPaymentMethod] = useState<"whatsapp" | "card">(
-    "whatsapp"
+  const ibanEnabled = settings.ibanInfo?.enabled ?? true;
+  const [paymentMethod, setPaymentMethod] = useState<"iban" | "whatsapp" | "card">(
+    ibanEnabled ? "iban" : "whatsapp"
   );
+  const [ibanCopied, setIbanCopied] = useState(false);
+  const [ibanSenderNote, setIbanSenderNote] = useState("");
   const [agreedTerms, setAgreedTerms] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const [orderCompletedId, setOrderCompletedId] = useState<string | null>(null);
+  const [orderCompleted, setOrderCompleted] = useState<{
+    id: string;
+    method: "iban" | "whatsapp";
+    total: number;
+    waUrl: string;
+  } | null>(null);
+
+  const handleCopyIban = async () => {
+    const ibanText = settings.ibanInfo?.iban || "";
+    if (!ibanText) return;
+    try {
+      await navigator.clipboard.writeText(ibanText.replace(/\s+/g, ""));
+      setIbanCopied(true);
+      setTimeout(() => setIbanCopied(false), 2000);
+    } catch {
+      // ignore
+    }
+  };
 
   // Right Panel: Expandable Coupon & Order Note
   const [couponOpen, setCouponOpen] = useState(false);
@@ -182,6 +204,12 @@ export default function CheckoutPage() {
     try {
       const extraNotes = [
         orderNote.trim(),
+        paymentMethod === "iban"
+          ? `Ödeme Yöntemi: IBAN / Havale (${settings.ibanInfo?.bankName || "Banka"})`
+          : "",
+        paymentMethod === "iban" && ibanSenderNote.trim()
+          ? `Gönderen/Dekont Notu: ${ibanSenderNote.trim()}`
+          : "",
         shippingMethod === "gift" ? "Özel Hediye Paketi İstendi" : "",
         tcNo.trim() ? `TC: ${tcNo.trim()}` : "",
         isCorporate
@@ -197,6 +225,9 @@ export default function CheckoutPage() {
         .filter(Boolean)
         .join(" | ");
 
+      const finalMethod: "iban" | "whatsapp" =
+        paymentMethod === "iban" ? "iban" : "whatsapp";
+
       const created = await createOrder({
         customerName: fullName,
         customerPhone: phone.trim(),
@@ -208,8 +239,9 @@ export default function CheckoutPage() {
         subtotal: cartSubtotal,
         shippingCost,
         total: cartTotal,
-        paymentMethod: "whatsapp",
-        paymentStatus: "pending_whatsapp",
+        paymentMethod: finalMethod,
+        paymentStatus:
+          finalMethod === "iban" ? "pending_iban" : "pending_whatsapp",
         orderStatus: "preparing",
       });
 
@@ -226,8 +258,16 @@ export default function CheckoutPage() {
         },
       });
 
-      setOrderCompletedId(created.id);
-      window.open(waUrl, "_blank", "noopener,noreferrer");
+      const finalTotal = cartTotal;
+      setOrderCompleted({
+        id: created.id,
+        method: finalMethod,
+        total: finalTotal,
+        waUrl,
+      });
+      if (finalMethod === "whatsapp") {
+        window.open(waUrl, "_blank", "noopener,noreferrer");
+      }
       clearCart();
     } catch {
       setFormError(
@@ -238,14 +278,14 @@ export default function CheckoutPage() {
     }
   };
 
-  if (orderCompletedId) {
+  if (orderCompleted) {
     return (
       <div
-        className="min-h-screen flex items-center justify-center p-6 transition-colors duration-500"
+        className="min-h-screen flex items-center justify-center p-4 sm:p-6 transition-colors duration-500"
         style={{ backgroundColor: theme.bg, color: theme.text }}
       >
         <div
-          className="max-w-lg w-full text-center space-y-6 p-8 sm:p-10 rounded-3xl shadow-2xl"
+          className="max-w-lg w-full text-center space-y-6 p-6 sm:p-10 rounded-3xl shadow-2xl"
           style={{
             backgroundColor: theme.surface,
             border: `1px solid ${theme.border}`,
@@ -262,20 +302,73 @@ export default function CheckoutPage() {
             <Check className="w-8 h-8" />
           </div>
           <div className="space-y-2">
-            <h1 className="font-serif text-3xl font-semibold">
+            <h1 className="font-serif text-2xl sm:text-3xl font-semibold">
               Siparişiniz Alındı
             </h1>
             <p className="text-sm opacity-85">
               Sipariş numaranız:{" "}
-              <strong style={{ color: theme.accent }}>{orderCompletedId}</strong>
+              <strong style={{ color: theme.accent }}>{orderCompleted.id}</strong>
             </p>
-            <p className="text-xs opacity-70 leading-relaxed">
-              Teslimat bilgileriniz kaydedildi ve WhatsApp sipariş penceresi
-              açıldı. Müşteri temsilcimiz en kısa sürede sizinle iletişime
-              geçecektir.
+            <p className="text-xs opacity-75 leading-relaxed">
+              {orderCompleted.method === "iban"
+                ? "Havale / EFT ödemenizi aşağıdaki IBAN bilgilerine gönderdikten sonra dekontunuzu WhatsApp üzerinden iletebilirsiniz."
+                : "Teslimat bilgileriniz kaydedildi ve WhatsApp sipariş penceresi açıldı. Müşteri temsilcimiz en kısa sürede sizinle iletişime geçecektir."}
             </p>
           </div>
-          <div className="pt-2">
+
+          {orderCompleted.method === "iban" && settings.ibanInfo && (
+            <div
+              className="text-left p-4 rounded-2xl space-y-2 text-xs"
+              style={{
+                backgroundColor: theme.bg,
+                border: `1px solid ${theme.border}`,
+              }}
+            >
+              <div className="flex justify-between gap-2">
+                <span className="opacity-70">Banka:</span>
+                <span className="font-semibold">{settings.ibanInfo.bankName}</span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="opacity-70">Alıcı:</span>
+                <span className="font-semibold">
+                  {settings.ibanInfo.accountHolder}
+                </span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="opacity-70">Tutar:</span>
+                <span className="font-semibold" style={{ color: theme.accent }}>
+                  {formatPrice(orderCompleted.total)}
+                </span>
+              </div>
+              <div className="pt-1.5 flex items-center justify-between gap-2 border-t" style={{ borderColor: theme.border }}>
+                <span className="font-mono text-[11px] sm:text-xs break-all font-semibold">
+                  {settings.ibanInfo.iban}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleCopyIban}
+                  className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold shrink-0 inline-flex items-center gap-1"
+                  style={primaryBtnStyle}
+                >
+                  {ibanCopied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                  <span>{ibanCopied ? "Kopyalandı" : "Kopyala"}</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className="pt-2 flex flex-col sm:flex-row gap-3 justify-center">
+            {orderCompleted.method === "iban" && (
+              <a
+                href={orderCompleted.waUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-6 py-3.5 rounded-xl bg-[#25D366] text-[#0B2E17] text-xs font-semibold uppercase tracking-wider inline-flex items-center justify-center gap-2"
+              >
+                <MessageCircle className="w-4 h-4 fill-current" />
+                <span>WhatsApp&apos;tan Dekont Gönder</span>
+              </a>
+            )}
             <Link
               href={`/shop/${activeBrand}`}
               className="inline-block px-7 py-3.5 text-xs font-semibold uppercase tracking-[0.16em] transition-transform hover:scale-[1.02]"
@@ -922,6 +1015,136 @@ export default function CheckoutPage() {
 
               {activeStep === 3 && (
                 <div className="mt-5 pl-0 sm:pl-10 space-y-4">
+                  {/* Option 1: IBAN / Havale & EFT */}
+                  {ibanEnabled && (
+                    <div
+                      className="rounded-2xl transition-all overflow-hidden"
+                      style={{
+                        backgroundColor: theme.surface,
+                        border: `1px solid ${
+                          paymentMethod === "iban" ? theme.accent : theme.border
+                        }`,
+                      }}
+                    >
+                      <label className="flex items-start gap-3 p-4 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="payment"
+                          checked={paymentMethod === "iban"}
+                          onChange={() => {
+                            setPaymentMethod("iban");
+                            setFormError(null);
+                          }}
+                          className="mt-1"
+                          style={{ accentColor: theme.accent }}
+                        />
+                        <div className="space-y-1 flex-1 min-w-0">
+                          <p className="text-sm font-semibold flex items-center gap-2 flex-wrap">
+                            <Landmark
+                              className="w-4 h-4 shrink-0"
+                              style={{ color: theme.accent }}
+                            />
+                            <span>IBAN / Havale &amp; EFT ile Ödeme</span>
+                          </p>
+                          <p className="text-xs opacity-75 leading-relaxed">
+                            Banka hesabımıza Havale veya EFT yaparak güvenli şekilde
+                            ödemenizi tamamlayın.
+                          </p>
+                        </div>
+                      </label>
+
+                      {paymentMethod === "iban" && (
+                        <div
+                          className="px-4 pb-4 pt-3 border-t space-y-3 text-xs"
+                          style={{ borderColor: theme.border }}
+                        >
+                          <div
+                            className="p-3.5 rounded-xl space-y-2"
+                            style={{
+                              backgroundColor: theme.bg,
+                              border: `1px solid ${theme.border}`,
+                            }}
+                          >
+                            <div className="flex justify-between gap-2">
+                              <span className="opacity-70">Banka Adı:</span>
+                              <span className="font-semibold text-right">
+                                {settings.ibanInfo?.bankName || "Banka Bilgisi"}
+                              </span>
+                            </div>
+                            <div className="flex justify-between gap-2">
+                              <span className="opacity-70">Alıcı Ad Soyad:</span>
+                              <span className="font-semibold text-right">
+                                {settings.ibanInfo?.accountHolder ||
+                                  settings.storeName}
+                              </span>
+                            </div>
+                            <div className="flex justify-between gap-2">
+                              <span className="opacity-70">Ödenecek Tutar:</span>
+                              <span
+                                className="font-bold"
+                                style={{ color: theme.accent }}
+                              >
+                                {formatPrice(cartTotal)}
+                              </span>
+                            </div>
+                            <div
+                              className="pt-2 border-t flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                              style={{ borderColor: theme.border }}
+                            >
+                              <span className="font-mono text-[11px] sm:text-xs font-semibold break-all">
+                                {settings.ibanInfo?.iban ||
+                                  "TR00 0000 0000 0000 0000 0000 00"}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={handleCopyIban}
+                                className="px-3 py-1.5 rounded-lg text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 shrink-0"
+                                style={primaryBtnStyle}
+                              >
+                                {ibanCopied ? (
+                                  <>
+                                    <Check className="w-3.5 h-3.5" />
+                                    <span>Kopyalandı</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Copy className="w-3.5 h-3.5" />
+                                    <span>IBAN Kopyala</span>
+                                  </>
+                                )}
+                              </button>
+                            </div>
+                          </div>
+
+                          {settings.ibanInfo?.note && (
+                            <p className="text-[11px] opacity-80 leading-relaxed">
+                              {settings.ibanInfo.note}
+                            </p>
+                          )}
+
+                          <div>
+                            <label className="block text-[11px] opacity-75 mb-1">
+                              Gönderen Ad Soyad / Dekont Notu (Opsiyonel)
+                            </label>
+                            <input
+                              type="text"
+                              value={ibanSenderNote}
+                              onChange={(e) => setIbanSenderNote(e.target.value)}
+                              placeholder="Örn: Havale farklı hesaptan gönderildi..."
+                              className="w-full px-3 py-2 rounded-xl text-xs outline-none"
+                              style={{
+                                backgroundColor: theme.bg,
+                                border: `1px solid ${theme.border}`,
+                                color: theme.text,
+                              }}
+                            />
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Option 2: WhatsApp Quick Order */}
                   <label
                     className="flex items-start gap-3 p-4 rounded-2xl cursor-pointer transition-all"
                     style={{
@@ -945,7 +1168,7 @@ export default function CheckoutPage() {
                     <div className="space-y-1">
                       <p className="text-sm font-semibold flex items-center gap-2">
                         <MessageCircle className="w-4 h-4 text-[#25D366]" />
-                        <span>WhatsApp Hızlı Sipariş / Havale &amp; EFT</span>
+                        <span>WhatsApp ile Hızlı Sipariş</span>
                       </p>
                       <p className="text-xs opacity-75 leading-relaxed">
                         Siparişiniz tüm adres bilgilerinizle birlikte sisteme

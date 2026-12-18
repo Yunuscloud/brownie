@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Eye, ShoppingBag, Heart } from "lucide-react";
+import { Eye, ShoppingBag, Heart, Check } from "lucide-react";
 import { Product } from "@/types";
 import { formatPrice } from "@/lib/utils";
 import { useStore } from "@/context/StoreContext";
@@ -15,6 +15,7 @@ interface ProductCardProps {
 
 export function ProductCard({ product, index = 0 }: ProductCardProps) {
   const [showSecondImage, setShowSecondImage] = useState(false);
+  const [justAdded, setJustAdded] = useState(false);
   const { addToCart, layout, getBrandTheme, isFavorite, toggleFavorite } = useStore();
   const theme = getBrandTheme(product.brand);
   const favorited = isFavorite(product.id);
@@ -58,6 +59,8 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
       quantity: 1,
       selectedVariants: defaultVariants,
     });
+    setJustAdded(true);
+    setTimeout(() => setJustAdded(false), 1600);
   };
 
   return (
@@ -243,6 +246,46 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
             </span>
           )}
         </div>
+
+        {/* Always-Visible Theme-Matched Add to Cart Button */}
+        {layout.showQuickAddButton && (
+          <button
+            type="button"
+            disabled={outOfStock}
+            onClick={handleQuickAdd}
+            className="mt-2.5 w-full py-2.5 px-3 text-[11px] sm:text-xs font-semibold uppercase tracking-[0.12em] flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed hover:brightness-110"
+            style={{
+              borderRadius: `${Math.min(layout.buttonBorderRadius, 14)}px`,
+              backgroundColor: outOfStock
+                ? theme.surface
+                : justAdded
+                ? theme.text
+                : theme.accent,
+              color: outOfStock
+                ? theme.muted
+                : justAdded
+                ? theme.bg
+                : theme.isDark
+                ? "#241608"
+                : "#F9F2E7",
+              border: `1px solid ${outOfStock ? theme.border : theme.accent}`,
+            }}
+          >
+            {outOfStock ? (
+              <span>Tükendi</span>
+            ) : justAdded ? (
+              <>
+                <Check className="w-3.5 h-3.5" />
+                <span>Sepete Eklendi</span>
+              </>
+            ) : (
+              <>
+                <ShoppingBag className="w-3.5 h-3.5" />
+                <span>Sepete Ekle</span>
+              </>
+            )}
+          </button>
+        )}
       </div>
     </motion.article>
   );

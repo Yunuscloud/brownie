@@ -34,8 +34,13 @@ export interface CartItem {
   selectedVariants: Record<string, string>;
 }
 
-export type PaymentMethod = "paytr" | "whatsapp";
-export type PaymentStatus = "paid" | "pending_whatsapp" | "pending_paytr" | "failed";
+export type PaymentMethod = "paytr" | "whatsapp" | "iban";
+export type PaymentStatus =
+  | "paid"
+  | "pending_whatsapp"
+  | "pending_paytr"
+  | "pending_iban"
+  | "failed";
 export type OrderStatus = "preparing" | "shipped" | "delivered" | "cancelled";
 
 export interface Order {
@@ -99,6 +104,14 @@ export interface SiteThemeSettings {
   brands: Record<BrandId, BrandThemeOverride>;
 }
 
+export interface IbanPaymentSettings {
+  enabled: boolean;
+  bankName: string;
+  accountHolder: string;
+  iban: string;
+  note?: string;
+}
+
 export interface StoreSettings {
   storeName?: string;
   whatsappNumber: string; // e.g., "905551234567"
@@ -106,6 +119,7 @@ export interface StoreSettings {
   freeShippingLimit: number;
   shippingFee: number;
   paytrEnabled: boolean;
+  ibanInfo?: IbanPaymentSettings;
   storeEmail?: string;
   instagramUrl?: string;
   theme?: SiteThemeSettings;

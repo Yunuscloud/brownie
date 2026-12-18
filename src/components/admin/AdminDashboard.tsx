@@ -100,6 +100,7 @@ const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
   paid: "Ödendi (PayTR)",
   pending_whatsapp: "WhatsApp Bekliyor",
   pending_paytr: "PayTR Bekliyor",
+  pending_iban: "IBAN / Havale Bekliyor",
   failed: "Başarısız",
 };
 
@@ -1774,6 +1775,137 @@ export function AdminDashboard() {
                 <span>PayTR Kredi Kartı Ödeme Seçeneğini Göster</span>
               </label>
 
+              {/* IBAN / Havale & EFT Bilgileri */}
+              <div className="pt-4 border-t border-gray-100 space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h4 className="text-sm font-semibold text-gray-900">
+                      IBAN / Havale &amp; EFT Ödeme Bilgileri
+                    </h4>
+                    <p className="text-xs text-gray-500">
+                      Ödeme ekranında müşterilere gösterilecek banka ve IBAN bilgileri.
+                    </p>
+                  </div>
+                  <label className="flex items-center gap-2 text-xs font-medium text-gray-700 cursor-pointer shrink-0">
+                    <input
+                      type="checkbox"
+                      checked={settings.ibanInfo?.enabled ?? true}
+                      onChange={(e) =>
+                        setSettings({
+                          ...settings,
+                          ibanInfo: {
+                            enabled: e.target.checked,
+                            bankName: settings.ibanInfo?.bankName || "",
+                            accountHolder: settings.ibanInfo?.accountHolder || "",
+                            iban: settings.ibanInfo?.iban || "",
+                            note: settings.ibanInfo?.note || "",
+                          },
+                        })
+                      }
+                      className="rounded accent-indigo-600"
+                    />
+                    <span>Aktif</span>
+                  </label>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-gray-700">
+                      Banka Adı
+                    </label>
+                    <input
+                      type="text"
+                      value={settings.ibanInfo?.bankName || ""}
+                      onChange={(e) =>
+                        setSettings({
+                          ...settings,
+                          ibanInfo: {
+                            enabled: settings.ibanInfo?.enabled ?? true,
+                            bankName: e.target.value,
+                            accountHolder: settings.ibanInfo?.accountHolder || "",
+                            iban: settings.ibanInfo?.iban || "",
+                            note: settings.ibanInfo?.note || "",
+                          },
+                        })
+                      }
+                      placeholder="Örn: Garanti BBVA / Ziraat Bankası"
+                      className="w-full px-3 py-2 rounded-lg border border-gray-200 text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-gray-700">
+                      Alıcı Ad Soyad / Ünvan
+                    </label>
+                    <input
+                      type="text"
+                      value={settings.ibanInfo?.accountHolder || ""}
+                      onChange={(e) =>
+                        setSettings({
+                          ...settings,
+                          ibanInfo: {
+                            enabled: settings.ibanInfo?.enabled ?? true,
+                            bankName: settings.ibanInfo?.bankName || "",
+                            accountHolder: e.target.value,
+                            iban: settings.ibanInfo?.iban || "",
+                            note: settings.ibanInfo?.note || "",
+                          },
+                        })
+                      }
+                      placeholder="Örn: Yunus Altay / BROWNİE"
+                      className="w-full px-3 py-2 rounded-lg border border-gray-200 text-sm"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-gray-700">
+                    IBAN Numarası
+                  </label>
+                  <input
+                    type="text"
+                    value={settings.ibanInfo?.iban || ""}
+                    onChange={(e) =>
+                      setSettings({
+                        ...settings,
+                        ibanInfo: {
+                          enabled: settings.ibanInfo?.enabled ?? true,
+                          bankName: settings.ibanInfo?.bankName || "",
+                          accountHolder: settings.ibanInfo?.accountHolder || "",
+                          iban: e.target.value.toUpperCase(),
+                          note: settings.ibanInfo?.note || "",
+                        },
+                      })
+                    }
+                    placeholder="TR00 0000 0000 0000 0000 0000 00"
+                    className="w-full px-3 py-2 rounded-lg border border-gray-200 text-sm font-mono"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-gray-700">
+                    Müşteri Bilgilendirme Notu
+                  </label>
+                  <input
+                    type="text"
+                    value={settings.ibanInfo?.note || ""}
+                    onChange={(e) =>
+                      setSettings({
+                        ...settings,
+                        ibanInfo: {
+                          enabled: settings.ibanInfo?.enabled ?? true,
+                          bankName: settings.ibanInfo?.bankName || "",
+                          accountHolder: settings.ibanInfo?.accountHolder || "",
+                          iban: settings.ibanInfo?.iban || "",
+                          note: e.target.value,
+                        },
+                      })
+                    }
+                    placeholder="Açıklama kısmına sipariş numaranızı yazınız."
+                    className="w-full px-3 py-2 rounded-lg border border-gray-200 text-sm"
+                  />
+                </div>
+              </div>
+
               <div className="pt-2">
                 <button
                   type="submit"
@@ -1912,7 +2044,7 @@ function QuickStockRow({
         </div>
       </div>
 
-      <div className="flex items-center gap-2.5 shrink-0">
+      <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 shrink-0">
         <div className="flex items-center gap-1.5">
           <span className="text-[11px] text-gray-500">Fiyat (₺):</span>
           <input

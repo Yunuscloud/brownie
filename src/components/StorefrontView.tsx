@@ -157,7 +157,9 @@ export function StorefrontView({ brand }: StorefrontViewProps) {
 
               <h1
                 className="font-serif font-semibold tracking-tight leading-tight"
-                style={{ fontSize: `${layout.heroTitleSize}px` }}
+                style={{
+                  fontSize: `clamp(24px, 6vw, ${layout.heroTitleSize}px)`,
+                }}
               >
                 {theme.tagline}
               </h1>
