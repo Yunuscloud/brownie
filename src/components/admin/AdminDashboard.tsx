@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import {
   onAuthStateChanged,
   signInWithEmailAndPassword,
@@ -130,7 +131,6 @@ export function AdminDashboard() {
     "daily" | "weekly" | "this_month" | "last_30_days" | "yearly"
   >("weekly");
   const [hoveredPointIdx, setHoveredPointIdx] = useState<number | null>(null);
-  const [hoverXRatio, setHoverXRatio] = useState<number | null>(null);
 
   // Data
   const [products, setProducts] = useState<Product[]>([]);
@@ -1171,7 +1171,6 @@ export function AdminDashboard() {
                           onClick={() => {
                             setDateRange(opt.id);
                             setHoveredPointIdx(null);
-                            setHoverXRatio(null);
                           }}
                           className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all ${
                             dateRange === opt.id
@@ -1229,35 +1228,6 @@ export function AdminDashboard() {
                     const activePt =
                       hoveredPointIdx !== null ? coords[hoveredPointIdx] : null;
 
-                    // Continuous silky curve interpolation along the exact cubic Bezier segment!
-                    let glideX = activePt ? activePt.x : 0;
-                    let glideY = activePt ? activePt.y : padT + plotH;
-                    if (hoverXRatio !== null && coords.length >= 2) {
-                      const clamped = Math.max(0, Math.min(1, hoverXRatio));
-                      const exactPos = clamped * (coords.length - 1);
-                      const i0 = Math.min(
-                        Math.floor(exactPos),
-                        coords.length - 2
-                      );
-                      const i1 = i0 + 1;
-                      const t = exactPos - i0;
-                      const p0 = coords[i0];
-                      const p1 = coords[i1];
-                      const cx = (p0.x + p1.x) / 2;
-                      const mt = 1 - t;
-                      // Cubic Bezier evaluation: B(t) for (p0, (cx,p0.y), (cx,p1.y), p1)
-                      glideX =
-                        mt * mt * mt * p0.x +
-                        3 * mt * mt * t * cx +
-                        3 * mt * t * t * cx +
-                        t * t * t * p1.x;
-                      glideY =
-                        mt * mt * mt * p0.y +
-                        3 * mt * mt * t * p0.y +
-                        3 * mt * t * t * p1.y +
-                        t * t * t * p1.y;
-                    }
-
                     const handleChartPointerMove = (
                       e: React.MouseEvent<HTMLDivElement>
                     ) => {
@@ -1265,11 +1235,20 @@ export function AdminDashboard() {
                       if (rect.width <= 0 || coords.length === 0) return;
                       const raw = (e.clientX - rect.left) / rect.width;
                       const clamped = Math.max(0, Math.min(1, raw));
-                      setHoverXRatio(clamped);
                       const nearest = Math.round(
                         clamped * Math.max(coords.length - 1, 0)
                       );
-                      setHoveredPointIdx(nearest);
+                      setHoveredPointIdx((prev) =>
+                        prev === nearest ? prev : nearest
+                      );
+                    };
+
+                    // Synchronized fluid transition shared by vertical line, dot, AND tooltip!
+                    const syncTransition = {
+                      type: "spring" as const,
+                      stiffness: 240,
+                      damping: 28,
+                      mass: 0.75,
                     };
 
                     // Pick clean evenly spaced X-axis labels (max 7 so mobile & desktop stay clean)
@@ -1277,19 +1256,19 @@ export function AdminDashboard() {
 
                     return (
                       <div className="relative">
-                        {/* Smoothly Gliding Floating Tooltip */}
+                        {/* Synchronized Spring Tooltip (Moves in 1:1 lockstep with vertical line & dot!) */}
                         {activePt && (
-                          <div
-                            className="pointer-events-none absolute -top-2 z-20 px-3 py-2 rounded-lg bg-[#241608] text-[#F8F6F2] shadow-xl border border-[#C5A059]/40 text-xs whitespace-nowrap"
-                            style={{
+                          <motion.div
+                            initial={false}
+                            animate={{
                               left: `${Math.min(
-                                Math.max((glideX / W) * 100, 12),
+                                Math.max((activePt.x / W) * 100, 12),
                                 84
                               )}%`,
-                              transform: "translateX(-50%)",
-                              transition:
-                                "left 90ms cubic-bezier(0.22, 1, 0.36, 1)",
                             }}
+                            transition={syncTransition}
+                            className="pointer-events-none absolute -top-2 z-20 px-3 py-2 rounded-lg bg-[#241608] text-[#F8F6F2] shadow-xl border border-[#C5A059]/40 text-xs whitespace-nowrap"
+                            style={{ transform: "translateX(-50%)" }}
                           >
                             <p className="text-[10px] text-[#C5A059] font-medium">
                               {activePt.fullDate}
@@ -1300,17 +1279,14 @@ export function AdminDashboard() {
                                 ({activePt.count} sipariş)
                               </span>
                             </p>
-                          </div>
+                          </motion.div>
                         )}
 
                         <div
-                          className="w-full h-56 relative select-none cursor-crosshair"
+                          className="w-full h-56 relative select-none cursor-pointer"
                           onMouseMove={handleChartPointerMove}
                           onClick={handleChartPointerMove}
-                          onMouseLeave={() => {
-                            setHoveredPointIdx(null);
-                            setHoverXRatio(null);
-                          }}
+                          onMouseLeave={() => setHoveredPointIdx(null)}
                         >
                           <svg
                             viewBox={`0 0 ${W} ${H}`}
@@ -1383,26 +1359,38 @@ export function AdminDashboard() {
                               ) : null
                             )}
 
-                            {/* Continuous Silky Gliding Vertical Hairline + Active Dot */}
+                            {/* Synchronized Spring Vertical Hairline + Active Date Dot */}
                             {activePt && (
                               <>
-                                <line
-                                  x1={glideX}
-                                  y1={padT}
-                                  x2={glideX}
-                                  y2={padT + plotH}
-                                  stroke="#C5A059"
-                                  strokeWidth="1.2"
-                                  strokeDasharray="3 3"
-                                />
-                                <circle
-                                  cx={glideX}
-                                  cy={glideY}
-                                  r="5.5"
-                                  fill="#241608"
-                                  stroke="#C5A059"
-                                  strokeWidth="2.5"
-                                />
+                                <motion.g
+                                  initial={false}
+                                  animate={{ x: activePt.x }}
+                                  transition={syncTransition}
+                                >
+                                  <line
+                                    x1={0}
+                                    y1={padT}
+                                    x2={0}
+                                    y2={padT + plotH}
+                                    stroke="#C5A059"
+                                    strokeWidth="1.3"
+                                    strokeDasharray="3 3"
+                                  />
+                                </motion.g>
+                                <motion.g
+                                  initial={false}
+                                  animate={{ x: activePt.x, y: activePt.y }}
+                                  transition={syncTransition}
+                                >
+                                  <circle
+                                    cx={0}
+                                    cy={0}
+                                    r="5.5"
+                                    fill="#241608"
+                                    stroke="#C5A059"
+                                    strokeWidth="2.5"
+                                  />
+                                </motion.g>
                               </>
                             )}
                           </svg>
