@@ -44,8 +44,10 @@ import {
 import { auth, isFirebaseConfigured } from "@/lib/firebase";
 import {
   authenticateAdminUser,
+  createOrder,
   deleteAdminUser,
   deleteCoupon,
+  deleteOrder,
   deleteProduct,
   fetchAdminUsers,
   fetchCoupons,
@@ -97,10 +99,10 @@ const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
 };
 
 const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
-  paid: "Ödendi (PayTR)",
-  pending_whatsapp: "WhatsApp Bekliyor",
+  paid: "Onaylandı / Ödendi",
+  pending_whatsapp: "WhatsApp Onay Bekliyor",
   pending_paytr: "PayTR Bekliyor",
-  pending_iban: "IBAN / Havale Bekliyor",
+  pending_iban: "IBAN Onay Bekliyor",
   failed: "Başarısız",
 };
 
@@ -326,7 +328,7 @@ export function AdminDashboard() {
     }
   };
 
-  // Order status
+  // Order status & payment approval
   const handleOrderStatusChange = async (
     orderId: string,
     orderStatus: OrderStatus
@@ -336,6 +338,92 @@ export function AdminDashboard() {
       prev.map((o) => (o.id === orderId ? { ...o, orderStatus } : o))
     );
     showToast("Sipariş durumu güncellendi.");
+  };
+
+  const handleApproveOrderPayment = async (orderId: string) => {
+    await updateOrderStatus(orderId, { paymentStatus: "paid" });
+    setOrders((prev) =>
+      prev.map((o) => (o.id === orderId ? { ...o, paymentStatus: "paid" } : o))
+    );
+    showToast("Ödeme onaylandı! Satış toplamına ve grafiğe eklendi.");
+  };
+
+  const handleDeleteOrder = async (orderId: string) => {
+    if (!window.confirm("Bu siparişi kalıcı olarak silmek istiyor musunuz?")) {
+      return;
+    }
+    await deleteOrder(orderId);
+    setOrders((prev) => prev.filter((o) => o.id !== orderId));
+    showToast("Sipariş silindi.");
+  };
+
+  const handleCreateTestOrder = async (
+    method: "paytr" | "iban" | "whatsapp"
+  ) => {
+    const targetBrand: BrandId =
+      channelFilter === "all"
+        ? Math.random() > 0.5
+          ? "brownie"
+          : "brownie-bag"
+        : channelFilter;
+    const pool = products.filter((p) => p.brand === targetBrand && p.active);
+    const chosen = pool[0] || products[0];
+    if (!chosen) {
+      showToast("Test siparişi için önce en az bir ürün olmalıdır.");
+      return;
+    }
+    const unitPrice =
+      chosen.discountPrice && chosen.discountPrice < chosen.price
+        ? chosen.discountPrice
+        : chosen.price;
+    const shipping =
+      unitPrice >= settings.freeShippingLimit ? 0 : settings.shippingFee;
+    const total = unitPrice + shipping;
+    const paymentStatus: PaymentStatus =
+      method === "paytr"
+        ? "paid"
+        : method === "iban"
+        ? "pending_iban"
+        : "pending_whatsapp";
+
+    const created = await createOrder({
+      merchantOid: `TEST-${method.toUpperCase()}-${Date.now().toString().slice(-5)}`,
+      customerName:
+        method === "paytr"
+          ? "Test Müşteri (PayTR)"
+          : method === "iban"
+          ? "Test Müşteri (IBAN)"
+          : "Test Müşteri (WhatsApp)",
+      customerPhone: "0555 000 00 00",
+      customerEmail: "test@brownie.com",
+      customerAddress: "Test Mahallesi, Lüks Sokak No:1",
+      city: "İstanbul / Beşiktaş",
+      note: "Yönetici panelinden oluşturulan test siparişi",
+      items: [
+        {
+          productId: chosen.id,
+          brand: chosen.brand,
+          title: chosen.title,
+          price: unitPrice,
+          image: chosen.images[0] || "",
+          quantity: 1,
+          selectedVariants: {},
+        },
+      ],
+      subtotal: unitPrice,
+      shippingCost: shipping,
+      total,
+      paymentMethod: method,
+      paymentStatus,
+      orderStatus: "preparing",
+    });
+
+    setOrders((prev) => [created, ...prev]);
+    showToast(
+      method === "paytr"
+        ? "PayTR test siparişi ödendi olarak eklendi ve grafiğe yansıdı!"
+        : `${method === "iban" ? "IBAN" : "WhatsApp"} test siparişi onay bekleyenlere düştü.`
+    );
   };
 
   // Admin Users actions
@@ -411,7 +499,8 @@ export function AdminDashboard() {
     showToast("Kupon silindi.");
   };
 
-  // Metrics for ikas-style dashboard
+  // Real Accounting Metrics:
+  // ONLY confirmed/paid orders (PayTR paid OR manually approved IBAN/WhatsApp) count toward Revenue & Chart!
   const filteredOrdersByChannel = useMemo(() => {
     if (channelFilter === "all") return orders;
     return orders.filter((o) =>
@@ -419,18 +508,41 @@ export function AdminDashboard() {
     );
   }, [orders, channelFilter]);
 
-  const totalRevenue = useMemo(
+  const paidOrders = useMemo(
     () =>
-      filteredOrdersByChannel
-        .filter((o) => o.orderStatus !== "cancelled")
-        .reduce((acc, o) => acc + o.total, 0),
+      filteredOrdersByChannel.filter(
+        (o) => o.paymentStatus === "paid" && o.orderStatus !== "cancelled"
+      ),
     [filteredOrdersByChannel]
+  );
+
+  const pendingApprovalOrders = useMemo(
+    () =>
+      filteredOrdersByChannel.filter(
+        (o) =>
+          (o.paymentStatus === "pending_iban" ||
+            o.paymentStatus === "pending_whatsapp") &&
+          o.orderStatus !== "cancelled"
+      ),
+    [filteredOrdersByChannel]
+  );
+
+  const pendingApprovalAmount = useMemo(
+    () => pendingApprovalOrders.reduce((acc, o) => acc + o.total, 0),
+    [pendingApprovalOrders]
+  );
+
+  const totalRevenue = useMemo(
+    () => paidOrders.reduce((acc, o) => acc + o.total, 0),
+    [paidOrders]
   );
 
   const brownieRevenue = useMemo(
     () =>
       orders
-        .filter((o) => o.orderStatus !== "cancelled")
+        .filter(
+          (o) => o.paymentStatus === "paid" && o.orderStatus !== "cancelled"
+        )
         .reduce(
           (acc, o) =>
             acc +
@@ -445,7 +557,9 @@ export function AdminDashboard() {
   const brownieBagRevenue = useMemo(
     () =>
       orders
-        .filter((o) => o.orderStatus !== "cancelled")
+        .filter(
+          (o) => o.paymentStatus === "paid" && o.orderStatus !== "cancelled"
+        )
         .reduce(
           (acc, o) =>
             acc +
@@ -457,12 +571,36 @@ export function AdminDashboard() {
     [orders]
   );
 
-  const whatsappOrdersRevenue = useMemo(
-    () =>
-      orders
-        .filter((o) => o.paymentMethod === "whatsapp" && o.orderStatus !== "cancelled")
-        .reduce((acc, o) => acc + o.total, 0),
-    [orders]
+  // Real 7-Day Daily Sales Series (0 paid orders => strictly 0 TL flat chart!)
+  const chartSeries = useMemo(() => {
+    const days: { key: string; label: string; amount: number; count: number }[] =
+      [];
+    const now = new Date();
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(now);
+      d.setDate(now.getDate() - i);
+      const key = d.toISOString().slice(0, 10);
+      const label =
+        i === 0
+          ? "Bugün"
+          : d.toLocaleDateString("tr-TR", { day: "2-digit", month: "short" });
+      days.push({ key, label, amount: 0, count: 0 });
+    }
+    paidOrders.forEach((o) => {
+      const dayKey = (o.createdAt || "").slice(0, 10);
+      const target = days.find((d) => d.key === dayKey);
+      if (target) {
+        target.amount += o.total;
+        target.count += 1;
+      }
+    });
+    const maxAmount = Math.max(...days.map((d) => d.amount), 0);
+    return { days, maxAmount };
+  }, [paidOrders]);
+
+  const lowStockProducts = useMemo(
+    () => products.filter((p) => p.active && p.stock <= 5).slice(0, 5),
+    [products]
   );
 
   const activeProductsCount = useMemo(
@@ -476,8 +614,8 @@ export function AdminDashboard() {
   );
 
   const avgOrderValue =
-    filteredOrdersByChannel.length > 0
-      ? Math.round(totalRevenue / filteredOrdersByChannel.length)
+    paidOrders.length > 0
+      ? Math.round(totalRevenue / paidOrders.length)
       : 0;
 
   const filteredProducts = useMemo(() => {
@@ -865,119 +1003,261 @@ export function AdminDashboard() {
           {/* ==================== 1. GİRİŞ (DASHBOARD) ==================== */}
           {activeTab === "dashboard" && (
             <div className="space-y-5">
-              {/* ikas-style KPI + Chart Card */}
+              {/* Real KPI + Real 7-Day Sales Chart Card */}
               <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
-                {/* KPI Strip */}
+                {/* KPI Strip — Strictly Paid Revenue vs Pending Approvals */}
                 <div className="grid grid-cols-2 lg:grid-cols-5 border-b border-gray-200">
                   <KpiBox
-                    title="Toplam Satış"
+                    title="Onaylı Toplam Satış"
                     value={formatPrice(totalRevenue)}
-                    badge="+%100"
+                    badge={paidOrders.length > 0 ? `${paidOrders.length} ödenen` : "₺0"}
                     active
                   />
                   <KpiBox
-                    title="Sipariş Sayısı"
-                    value={String(filteredOrdersByChannel.length)}
-                    badge="Aktif"
+                    title="Onaylı Sipariş"
+                    value={String(paidOrders.length)}
+                    badge="PayTR & Onaylı"
                   />
                   <KpiBox
-                    title="Aktif Ürün"
-                    value={String(activeProductsCount)}
-                    badge={`${products.length} toplam`}
-                  />
-                  <KpiBox
-                    title="Toplam Stok"
-                    value={String(totalStockCount)}
-                    badge="Adet"
+                    title="Onay Bekleyen (IBAN / WA)"
+                    value={String(pendingApprovalOrders.length)}
+                    badge={formatPrice(pendingApprovalAmount)}
                   />
                   <KpiBox
                     title="Ortalama Sepet"
                     value={formatPrice(avgOrderValue)}
-                    badge="Sipariş başı"
+                    badge="Onaylı başı"
+                  />
+                  <KpiBox
+                    title="Aktif Ürün & Stok"
+                    value={`${activeProductsCount} / ${totalStockCount}`}
+                    badge="Ürün / Adet"
                   />
                 </div>
 
-                {/* Sales Trend Chart (Clean SVG Curve like ikas) */}
+                {/* REAL 7-Day Data-Driven Sales Chart (0 paid orders => flat ₺0!) */}
                 <div className="p-5 sm:p-6">
-                  <div className="flex items-center justify-between mb-4">
-                    <div className="flex items-center gap-4 text-xs text-gray-500">
-                      <span className="inline-flex items-center gap-1.5 font-medium text-gray-700">
-                        <span className="w-3 h-0.5 rounded bg-[#241608] inline-block" />
-                        Bu dönem
-                      </span>
-                      <span className="inline-flex items-center gap-1.5">
-                        <span className="w-3 h-0.5 rounded bg-gray-300 inline-block" />
-                        Önceki dönem
-                      </span>
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
+                    <div>
+                      <h3 className="text-sm font-semibold text-gray-900">
+                        Son 7 Gün Onaylı Satış Grafiği
+                      </h3>
+                      <p className="text-xs text-gray-500">
+                        PayTR ile ödenen ve onayladığınız IBAN / WhatsApp siparişleri anında grafiğe işlenir.
+                      </p>
                     </div>
-                    <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#8A6228] bg-[#FAF6F0] border border-[#EAE3D7] px-3 py-1 rounded-full">
                       <TrendingUp className="w-3.5 h-3.5" />
-                      Sistem Hazır
+                      <span>Toplam: {formatPrice(totalRevenue)}</span>
                     </span>
                   </div>
 
-                  <div className="w-full h-56 relative">
-                    <svg
-                      viewBox="0 0 800 200"
-                      className="w-full h-full overflow-visible"
-                      preserveAspectRatio="none"
-                    >
-                      {[40, 80, 120, 160].map((y) => (
-                        <line
-                          key={y}
-                          x1="0"
-                          y1={y}
-                          x2="800"
-                          y2={y}
-                          stroke="#F1F3F5"
-                          strokeWidth="1"
-                        />
-                      ))}
-                      <line
-                        x1="0"
-                        y1="180"
-                        x2="800"
-                        y2="180"
-                        stroke="#E5E7EB"
-                        strokeWidth="1.5"
-                      />
-                      <defs>
-                        <linearGradient id="ikasGrad" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="#635BFF" stopOpacity="0.22" />
-                          <stop offset="100%" stopColor="#635BFF" stopOpacity="0" />
-                        </linearGradient>
-                      </defs>
-                      <path
-                        d="M 0 180 L 180 180 C 260 180 310 140 360 110 C 410 80 440 25 480 25 C 520 25 560 140 620 165 L 800 180 L 800 180 L 0 180 Z"
-                        fill="url(#ikasGrad)"
-                      />
-                      <path
-                        d="M 0 180 L 180 180 C 260 180 310 140 360 110 C 410 80 440 25 480 25 C 520 25 560 140 620 165 L 800 180"
-                        fill="none"
-                        stroke="#635BFF"
-                        strokeWidth="2.5"
-                      />
-                    </svg>
-                    <div className="flex justify-between text-[11px] text-gray-400 mt-1 px-1">
-                      <span>00:00</span>
-                      <span>04:00</span>
-                      <span>08:00</span>
-                      <span>12:00</span>
-                      <span>16:00</span>
-                      <span>20:00</span>
-                      <span>23:59</span>
+                  {chartSeries.maxAmount === 0 ? (
+                    <div className="h-52 rounded-xl border border-dashed border-gray-200 bg-[#FAF9F7] flex flex-col items-center justify-center text-center px-4 space-y-2">
+                      <p className="text-sm font-semibold text-gray-700">
+                        Henüz onaylanmış satış yok (₺0)
+                      </p>
+                      <p className="text-xs text-gray-500 max-w-md">
+                        IBAN ve WhatsApp siparişleri siz onaylayana kadar grafiğe yansımaz. Aşağıdan test siparişi oluşturarak anında deneyebilirsiniz.
+                      </p>
                     </div>
+                  ) : (
+                    <div className="h-56 flex items-end justify-between gap-2 sm:gap-4 pt-6 pb-2 px-1 sm:px-3 border-b border-gray-100">
+                      {chartSeries.days.map((day) => {
+                        const pct =
+                          chartSeries.maxAmount > 0
+                            ? Math.round((day.amount / chartSeries.maxAmount) * 100)
+                            : 0;
+                        return (
+                          <div
+                            key={day.key}
+                            className="flex-1 flex flex-col items-center justify-end h-full gap-1.5 group"
+                          >
+                            <span className="text-[10px] sm:text-[11px] font-semibold text-gray-700">
+                              {day.amount > 0 ? formatPrice(day.amount) : "₺0"}
+                            </span>
+                            <div className="w-full max-w-[54px] h-36 bg-gray-100 rounded-t-lg flex items-end overflow-hidden">
+                              <div
+                                className="w-full rounded-t-lg transition-all duration-500"
+                                style={{
+                                  height: `${day.amount > 0 ? Math.max(pct, 8) : 0}%`,
+                                  backgroundColor:
+                                    day.amount > 0 ? "#241608" : "transparent",
+                                  borderTop:
+                                    day.amount > 0
+                                      ? "3px solid #C5A059"
+                                      : "none",
+                                }}
+                              />
+                            </div>
+                            <span className="text-[10px] sm:text-[11px] text-gray-500 font-medium">
+                              {day.label}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Actionable 2-Column Workspace: Pending Approvals + Test Order & Quick Actions */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                {/* LEFT: Pending IBAN & WhatsApp Approvals */}
+                <div className="lg:col-span-7 bg-white border border-gray-200 rounded-xl overflow-hidden flex flex-col">
+                  <div className="px-5 py-4 border-b border-gray-200 flex items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-sm font-semibold text-gray-900">
+                        Onay Bekleyen Siparişler (IBAN &amp; WhatsApp)
+                      </h3>
+                      <p className="text-xs text-gray-500">
+                        Ödemesi hesabınıza geçen siparişleri onaylayın; onaylananlar satış grafiğine düşer.
+                      </p>
+                    </div>
+                    <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-[#FAF6F0] text-[#8A6228] border border-[#EAE3D7] shrink-0">
+                      {pendingApprovalOrders.length} bekliyor
+                    </span>
+                  </div>
+
+                  {pendingApprovalOrders.length === 0 ? (
+                    <div className="p-8 text-center text-xs text-gray-400">
+                      Şu an onay bekleyen IBAN veya WhatsApp siparişi bulunmuyor.
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-gray-100 max-h-[340px] overflow-y-auto">
+                      {pendingApprovalOrders.map((order) => (
+                        <div
+                          key={order.id}
+                          className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                        >
+                          <div className="min-w-0 space-y-0.5">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="text-xs font-bold text-gray-900">
+                                {order.customerName}
+                              </span>
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                                {PAYMENT_STATUS_LABELS[order.paymentStatus]}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-gray-500 truncate">
+                              {order.items
+                                .map((i) => `${i.title} (x${i.quantity})`)
+                                .join(", ")}
+                            </p>
+                          </div>
+
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span className="text-sm font-bold text-gray-900 mr-1">
+                              {formatPrice(order.total)}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleApproveOrderPayment(order.id)}
+                              className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors"
+                            >
+                              Ödemeyi Onayla ✓
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteOrder(order.id)}
+                              title="Siparişi Sil"
+                              className="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* RIGHT: Test Order Simulator + Low Stock Alerts */}
+                <div className="lg:col-span-5 space-y-4">
+                  {/* Test Order Box */}
+                  <div className="bg-white border border-gray-200 rounded-xl p-5 space-y-3">
+                    <div>
+                      <h3 className="text-sm font-semibold text-gray-900">
+                        Test Siparişi Oluştur
+                      </h3>
+                      <p className="text-xs text-gray-500 mt-0.5">
+                        Grafik ve onay sistemini tek tıkla canlı test edin:
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-1 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleCreateTestOrder("paytr")}
+                        className="w-full py-2.5 px-3.5 rounded-lg bg-[#241608] hover:bg-[#3A2410] text-white text-xs font-semibold flex items-center justify-between transition-colors"
+                      >
+                        <span>+ PayTR Test Siparişi (Ödendi)</span>
+                        <span className="text-[10px] text-[#C5A059]">Anında Grafiğe</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleCreateTestOrder("iban")}
+                        className="w-full py-2.5 px-3.5 rounded-lg bg-[#FAF6F0] hover:bg-[#F2EAE0] text-[#241608] border border-[#DDD4C6] text-xs font-semibold flex items-center justify-between transition-colors"
+                      >
+                        <span>+ IBAN / Havale Test Siparişi</span>
+                        <span className="text-[10px] text-[#8A6228]">Onay Bekler</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleCreateTestOrder("whatsapp")}
+                        className="w-full py-2.5 px-3.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-xs font-semibold flex items-center justify-between transition-colors"
+                      >
+                        <span>+ WhatsApp Test Siparişi</span>
+                        <span className="text-[10px] text-emerald-700">Onay Bekler</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Low Stock Alert Box */}
+                  <div className="bg-white border border-gray-200 rounded-xl p-4 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-gray-600">
+                        Kritik Stok (5 ve Altı)
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab("stock")}
+                        className="text-[11px] font-semibold text-[#8A6228] hover:underline"
+                      >
+                        Stok Listesi
+                      </button>
+                    </div>
+                    {lowStockProducts.length === 0 ? (
+                      <p className="text-xs text-gray-400">
+                        Tüm ürünlerin stoğu yeterli seviyede.
+                      </p>
+                    ) : (
+                      <div className="space-y-1.5">
+                        {lowStockProducts.map((p) => (
+                          <div
+                            key={p.id}
+                            className="flex items-center justify-between text-xs py-1 border-b border-gray-50 last:border-0"
+                          >
+                            <span className="truncate pr-2 text-gray-800 font-medium">
+                              {p.title}
+                            </span>
+                            <span className="px-2 py-0.5 rounded bg-red-50 text-red-700 font-bold text-[10px] shrink-0">
+                              {p.stock} adet
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
 
-              {/* Bottom 3 Channel Cards (ikas-style) */}
+              {/* Bottom 3 Channel Revenue Cards */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="bg-white border border-gray-200 rounded-xl p-4 flex flex-col justify-between gap-2">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-medium text-gray-600 flex items-center gap-2">
                       <Globe className="w-4 h-4 text-[#C5A059]" />
-                      BROWNIE (Takı &amp; Aksesuar)
+                      BROWNIE (Onaylı Satış)
                     </span>
                     <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
                       Aktif
@@ -997,7 +1277,7 @@ export function AdminDashboard() {
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-medium text-gray-600 flex items-center gap-2">
                       <Globe className="w-4 h-4 text-amber-700" />
-                      BROWNIE BAG (Çanta &amp; Deri)
+                      BROWNIE BAG (Onaylı Satış)
                     </span>
                     <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
                       Aktif
@@ -1017,37 +1297,40 @@ export function AdminDashboard() {
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-medium text-gray-600 flex items-center gap-2">
                       <ShoppingCart className="w-4 h-4 text-[#8A6228]" />
-                      WhatsApp / Manuel Sipariş
+                      Onay Bekleyen Tutar (IBAN / WA)
                     </span>
-                    <span className="text-[11px] font-semibold text-gray-600 bg-gray-100 px-2 py-0.5 rounded">
-                      {orders.filter((o) => o.paymentMethod === "whatsapp").length} sipariş
+                    <span className="text-[11px] font-semibold text-amber-800 bg-amber-50 px-2 py-0.5 rounded">
+                      {pendingApprovalOrders.length} sipariş
                     </span>
                   </div>
                   <div className="flex items-baseline gap-2">
                     <span className="text-xl font-bold text-gray-900">
-                      {formatPrice(whatsappOrdersRevenue)}
+                      {formatPrice(pendingApprovalAmount)}
+                    </span>
+                    <span className="text-xs text-gray-400">
+                      onay sonrası grafiğe eklenir
                     </span>
                   </div>
                 </div>
               </div>
 
               {/* Quick Shortcut Banner to Theme Studio */}
-              <div className="bg-gradient-to-r from-[#13131A] to-[#23203A] text-white rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="bg-gradient-to-r from-[#1E1308] to-[#2F1E0E] text-white rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-1">
                   <p className="text-sm font-semibold flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-indigo-400" />
-                    Site Tasarımını &amp; Kutucuk Boyutlarını Anında Özelleştirin
+                    <Sparkles className="w-4 h-4 text-[#C5A059]" />
+                    Canlı Tema Stüdyosu ile Sitenizi Özelleştirin
                   </p>
-                  <p className="text-xs text-gray-300">
-                    Sütun sayısı, kart boyutları, renk paletleri, hero görselleri ve metinleri tek panelden canlı önizlemeyle düzenleyin.
+                  <p className="text-xs text-[#D6C7B5]">
+                    Masaüstü, tablet ve mobil için ayrı ayrı duyuru, sütun, animasyon, WhatsApp konumu ve renk paleti belirleyin.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setActiveTab("theme")}
-                  className="px-4 py-2 rounded-lg bg-white text-gray-900 text-xs font-semibold hover:bg-gray-100 transition-colors shrink-0"
+                  className="px-4 py-2 rounded-lg bg-[#C5A059] text-[#241608] text-xs font-semibold hover:brightness-110 transition-all shrink-0"
                 >
-                  Tema Stüdyosunu Aç →
+                  Tema Stüdyosunu Aç
                 </button>
               </div>
             </div>
@@ -1234,69 +1517,125 @@ export function AdminDashboard() {
           {/* ==================== 3. SİPARİŞLER ==================== */}
           {activeTab === "orders" && (
             <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
-              <div className="p-5 border-b border-gray-200">
-                <h2 className="text-base font-semibold text-gray-900">
-                  Sipariş Yönetimi ({orders.length})
-                </h2>
+              <div className="p-5 border-b border-gray-200 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-base font-semibold text-gray-900">
+                    Sipariş Yönetimi ({orders.length})
+                  </h2>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    Onaylı: {paidOrders.length} • Onay Bekleyen: {pendingApprovalOrders.length}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleCreateTestOrder("paytr")}
+                    className="px-3 py-1.5 rounded-lg bg-[#241608] text-white text-xs font-semibold hover:bg-[#3A2410]"
+                  >
+                    + PayTR Test
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleCreateTestOrder("iban")}
+                    className="px-3 py-1.5 rounded-lg bg-[#FAF6F0] text-[#241608] border border-[#DDD4C6] text-xs font-semibold hover:bg-[#F2EAE0]"
+                  >
+                    + IBAN Test
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleCreateTestOrder("whatsapp")}
+                    className="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-900 border border-emerald-200 text-xs font-semibold hover:bg-emerald-100"
+                  >
+                    + WhatsApp Test
+                  </button>
+                </div>
               </div>
               {orders.length === 0 ? (
                 <div className="p-12 text-center text-sm text-gray-400">
-                  Henüz kayıtlı sipariş bulunmuyor. Müşteriler sepetten WhatsApp veya PayTR ile sipariş verdiğinde burada listelenir.
+                  Henüz kayıtlı sipariş bulunmuyor. Yukarıdan test siparişi oluşturabilir veya müşterilerin siparişlerini buradan takip edebilirsiniz.
                 </div>
               ) : (
                 <div className="divide-y divide-gray-100">
-                  {orders.map((order) => (
-                    <div
-                      key={order.id}
-                      className="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
-                    >
-                      <div className="space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-semibold text-sm text-gray-900">
-                            {order.customerName}
-                          </span>
-                          <span className="text-xs text-gray-500">
-                            ({order.customerPhone})
-                          </span>
-                          <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#F5EFE6] text-[#8A6228]">
-                            {PAYMENT_STATUS_LABELS[order.paymentStatus]}
-                          </span>
+                  {orders.map((order) => {
+                    const needsApproval =
+                      order.paymentStatus === "pending_iban" ||
+                      order.paymentStatus === "pending_whatsapp";
+                    return (
+                      <div
+                        key={order.id}
+                        className="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                      >
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-semibold text-sm text-gray-900">
+                              {order.customerName}
+                            </span>
+                            <span className="text-xs text-gray-500">
+                              ({order.customerPhone})
+                            </span>
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                                order.paymentStatus === "paid"
+                                  ? "bg-emerald-50 text-emerald-700"
+                                  : "bg-amber-50 text-amber-800"
+                              }`}
+                            >
+                              {PAYMENT_STATUS_LABELS[order.paymentStatus]}
+                            </span>
+                          </div>
+                          <p className="text-xs text-gray-500">
+                            {order.city} — {order.customerAddress}
+                          </p>
+                          <p className="text-xs text-gray-700">
+                            {order.items
+                              .map((i) => `${i.title} (x${i.quantity})`)
+                              .join(", ")}
+                          </p>
                         </div>
-                        <p className="text-xs text-gray-500">
-                          {order.city} — {order.customerAddress}
-                        </p>
-                        <p className="text-xs text-gray-700">
-                          {order.items
-                            .map((i) => `${i.title} (x${i.quantity})`)
-                            .join(", ")}
-                        </p>
-                      </div>
 
-                      <div className="flex items-center gap-3 shrink-0">
-                        <span className="font-bold text-sm text-gray-900">
-                          {formatPrice(order.total)}
-                        </span>
-                        <select
-                          value={order.orderStatus}
-                          onChange={(e) =>
-                            handleOrderStatusChange(
-                              order.id,
-                              e.target.value as OrderStatus
-                            )
-                          }
-                          className="px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-medium bg-white"
-                        >
-                          {(Object.keys(ORDER_STATUS_LABELS) as OrderStatus[]).map(
-                            (st) => (
+                        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                          <span className="font-bold text-sm text-gray-900">
+                            {formatPrice(order.total)}
+                          </span>
+                          {needsApproval && (
+                            <button
+                              type="button"
+                              onClick={() => handleApproveOrderPayment(order.id)}
+                              className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
+                            >
+                              Ödemeyi Onayla ✓
+                            </button>
+                          )}
+                          <select
+                            value={order.orderStatus}
+                            onChange={(e) =>
+                              handleOrderStatusChange(
+                                order.id,
+                                e.target.value as OrderStatus
+                              )
+                            }
+                            className="px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-medium bg-white"
+                          >
+                            {(
+                              Object.keys(ORDER_STATUS_LABELS) as OrderStatus[]
+                            ).map((st) => (
                               <option key={st} value={st}>
                                 {ORDER_STATUS_LABELS[st]}
                               </option>
-                            )
-                          )}
-                        </select>
+                            ))}
+                          </select>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteOrder(order.id)}
+                            title="Siparişi Sil"
+                            className="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>

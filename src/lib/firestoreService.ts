@@ -397,6 +397,19 @@ export async function updateOrderStatus(
   await updateDoc(doc(db, "orders", orderId), updates);
 }
 
+export async function deleteOrder(orderId: string): Promise<void> {
+  if (!isFirebaseConfigured || !db) {
+    const existing = await readCloud<Order[]>("orders", LOCAL_ORDERS_KEY, []);
+    await writeCloud(
+      "orders",
+      LOCAL_ORDERS_KEY,
+      existing.filter((o) => o.id !== orderId)
+    );
+    return;
+  }
+  await deleteDoc(doc(db, "orders", orderId));
+}
+
 export async function updateOrderPaymentByMerchantOid(
   merchantOid: string,
   paymentStatus: PaymentStatus
