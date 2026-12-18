@@ -61,24 +61,40 @@ export function notifyStoreSync(topic: SyncTopic = "all"): void {
   }
 }
 
+function normalizeBrandSpelling(value?: string): string | undefined {
+  if (!value) return value;
+  return value.replace(/BROWNİE/g, "BROWNIE");
+}
+
 function mergeStoreSettings(partial?: Partial<StoreSettings>): StoreSettings {
   const mergedLayout = {
     ...DEFAULT_LAYOUT_SETTINGS,
     ...(partial?.theme?.layout || {}),
   };
+  const rawBrownie = {
+    ...DEFAULT_THEME_SETTINGS.brands.brownie,
+    ...(partial?.theme?.brands?.brownie || {}),
+  };
+  const rawBrownieBag = {
+    ...DEFAULT_THEME_SETTINGS.brands["brownie-bag"],
+    ...(partial?.theme?.brands?.["brownie-bag"] || {}),
+  };
   const mergedBrands = {
     brownie: {
-      ...DEFAULT_THEME_SETTINGS.brands.brownie,
-      ...(partial?.theme?.brands?.brownie || {}),
+      ...rawBrownie,
+      displayName: normalizeBrandSpelling(rawBrownie.displayName) || "BROWNIE",
     },
     "brownie-bag": {
-      ...DEFAULT_THEME_SETTINGS.brands["brownie-bag"],
-      ...(partial?.theme?.brands?.["brownie-bag"] || {}),
+      ...rawBrownieBag,
+      displayName:
+        normalizeBrandSpelling(rawBrownieBag.displayName) || "BROWNIE BAG",
     },
   };
   return {
     ...DEFAULT_SETTINGS,
     ...(partial || {}),
+    storeName:
+      normalizeBrandSpelling(partial?.storeName) || DEFAULT_SETTINGS.storeName,
     ibanInfo: {
       ...(DEFAULT_SETTINGS.ibanInfo || {
         enabled: true,

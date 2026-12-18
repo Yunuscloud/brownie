@@ -712,6 +712,65 @@ export function ThemeEditorPanel({
                       }
                     />
 
+                    {/* Brand Switcher Pill Labels (Directly Editable in Üst Menü!) */}
+                    <div className="p-3 rounded-xl border border-[#EAE3D7] bg-[#FAF6F0] space-y-2.5">
+                      <label className="text-xs font-semibold text-[#241608] block">
+                        Üst Menü Marka Geçiş Butonu Yazıları
+                      </label>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div className="space-y-1">
+                          <span className="text-[10px] font-medium text-[#7A6857]">
+                            1. Marka Adı
+                          </span>
+                          <input
+                            type="text"
+                            value={getAllBrands().brownie.displayName}
+                            onChange={(e) => {
+                              const all = getAllBrands();
+                              all.brownie = {
+                                ...all.brownie,
+                                displayName: e.target.value,
+                              };
+                              onChange({
+                                ...settings,
+                                theme: buildNextTheme(
+                                  baseLayout,
+                                  all,
+                                  getAllDeviceOverrides()
+                                ),
+                              });
+                            }}
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-[#DDD4C6] bg-white text-xs font-semibold outline-none focus:border-[#A67C3B]"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <span className="text-[10px] font-medium text-[#7A6857]">
+                            2. Marka Adı
+                          </span>
+                          <input
+                            type="text"
+                            value={getAllBrands()["brownie-bag"].displayName}
+                            onChange={(e) => {
+                              const all = getAllBrands();
+                              all["brownie-bag"] = {
+                                ...all["brownie-bag"],
+                                displayName: e.target.value,
+                              };
+                              onChange({
+                                ...settings,
+                                theme: buildNextTheme(
+                                  baseLayout,
+                                  all,
+                                  getAllDeviceOverrides()
+                                ),
+                              });
+                            }}
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-[#DDD4C6] bg-white text-xs font-semibold outline-none focus:border-[#A67C3B]"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
                     <div className="space-y-2">
                       <label className="text-xs font-semibold text-gray-700 block">
                         Marka Logosu
