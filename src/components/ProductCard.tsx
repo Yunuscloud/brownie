@@ -68,7 +68,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
       initial={{ opacity: 0, y: 18 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45, delay: Math.min(index * 0.06, 0.3) }}
-      className="group flex flex-col"
+      className="group flex flex-col h-full"
       style={{
         padding: layout.cardPadding > 0 ? `${layout.cardPadding}px` : undefined,
         backgroundColor: layout.cardPadding > 0 ? theme.surface : undefined,
@@ -213,79 +213,87 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
         </div>
       </Link>
 
-      {/* Product Info */}
-      <div className="pt-3.5 px-0.5 space-y-1">
-        <p
-          className="text-[11px] uppercase tracking-[0.16em] font-medium"
-          style={{ color: theme.accent }}
-        >
-          {product.category}
-        </p>
-
-        <Link
-          href={`/product/${product.id}`}
-          className="block font-serif leading-snug font-medium line-clamp-2 hover:opacity-80 transition-opacity"
-          style={{ color: theme.text, fontSize: `${layout.cardTitleSize}px` }}
-        >
-          {product.title}
-        </Link>
-
-        <div className="flex items-baseline gap-2.5 pt-1">
-          <span
-            className="font-semibold tracking-wide"
-            style={{ color: theme.text, fontSize: `${layout.cardPriceSize}px` }}
+      {/* Product Info — Locked equal height & bottom-aligned price/CTA */}
+      <div className="pt-3.5 px-0.5 flex flex-col flex-1 justify-between">
+        <div className="space-y-1">
+          <p
+            className="text-[11px] uppercase tracking-[0.16em] font-medium truncate"
+            style={{ color: theme.accent }}
           >
-            {formatPrice(effectivePrice)}
-          </span>
-          {hasDiscount && (
-            <span
-              className="text-xs line-through opacity-55"
-              style={{ color: theme.muted }}
-            >
-              {formatPrice(product.price)}
-            </span>
-          )}
-        </div>
+            {product.category}
+          </p>
 
-        {/* Always-Visible Theme-Matched Add to Cart Button */}
-        {layout.showQuickAddButton && (
-          <button
-            type="button"
-            disabled={outOfStock}
-            onClick={handleQuickAdd}
-            className="mt-2.5 w-full py-2.5 px-3 text-[11px] sm:text-xs font-semibold uppercase tracking-[0.12em] flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed hover:brightness-110"
+          <Link
+            href={`/product/${product.id}`}
+            className="block font-serif leading-snug font-medium line-clamp-2 hover:opacity-80 transition-opacity"
             style={{
-              borderRadius: `${Math.min(layout.buttonBorderRadius, 14)}px`,
-              backgroundColor: outOfStock
-                ? theme.surface
-                : justAdded
-                ? theme.text
-                : theme.accent,
-              color: outOfStock
-                ? theme.muted
-                : justAdded
-                ? theme.bg
-                : theme.isDark
-                ? "#241608"
-                : "#F9F2E7",
-              border: `1px solid ${outOfStock ? theme.border : theme.accent}`,
+              color: theme.text,
+              fontSize: `${layout.cardTitleSize}px`,
+              minHeight: `${Math.ceil(layout.cardTitleSize * 1.375 * 2)}px`,
             }}
           >
-            {outOfStock ? (
-              <span>Tükendi</span>
-            ) : justAdded ? (
-              <>
-                <Check className="w-3.5 h-3.5" />
-                <span>Sepete Eklendi</span>
-              </>
-            ) : (
-              <>
-                <ShoppingBag className="w-3.5 h-3.5" />
-                <span>Sepete Ekle</span>
-              </>
+            {product.title}
+          </Link>
+        </div>
+
+        <div className="mt-auto pt-2.5 space-y-2.5">
+          <div className="flex items-baseline gap-2.5 min-h-[24px] flex-wrap">
+            <span
+              className="font-semibold tracking-wide"
+              style={{ color: theme.text, fontSize: `${layout.cardPriceSize}px` }}
+            >
+              {formatPrice(effectivePrice)}
+            </span>
+            {hasDiscount && (
+              <span
+                className="text-xs line-through opacity-55"
+                style={{ color: theme.muted }}
+              >
+                {formatPrice(product.price)}
+              </span>
             )}
-          </button>
-        )}
+          </div>
+
+          {/* Always-Visible Theme-Matched Add to Cart Button */}
+          {layout.showQuickAddButton && (
+            <button
+              type="button"
+              disabled={outOfStock}
+              onClick={handleQuickAdd}
+              className="w-full py-2.5 px-3 text-[11px] sm:text-xs font-semibold uppercase tracking-[0.12em] flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed hover:brightness-110"
+              style={{
+                borderRadius: `${Math.min(layout.buttonBorderRadius, 14)}px`,
+                backgroundColor: outOfStock
+                  ? theme.surface
+                  : justAdded
+                  ? theme.text
+                  : theme.accent,
+                color: outOfStock
+                  ? theme.muted
+                  : justAdded
+                  ? theme.bg
+                  : theme.isDark
+                  ? "#241608"
+                  : "#F9F2E7",
+                border: `1px solid ${outOfStock ? theme.border : theme.accent}`,
+              }}
+            >
+              {outOfStock ? (
+                <span>Tükendi</span>
+              ) : justAdded ? (
+                <>
+                  <Check className="w-3.5 h-3.5" />
+                  <span>Sepete Eklendi</span>
+                </>
+              ) : (
+                <>
+                  <ShoppingBag className="w-3.5 h-3.5" />
+                  <span>Sepete Ekle</span>
+                </>
+              )}
+            </button>
+          )}
+        </div>
       </div>
     </motion.article>
   );
