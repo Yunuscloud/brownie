@@ -94,17 +94,11 @@ export function Footer({ brand }: { brand: BrandId }) {
         style={{ maxWidth: `${layout.containerMaxWidth}px` }}
       >
         <div className="md:col-span-5 space-y-4">
-          <div
-            className="h-14 w-36 rounded-lg overflow-hidden p-1.5 inline-flex items-center justify-center"
-            style={{
-              backgroundColor: theme.bg,
-              border: `1px solid ${theme.border}`,
-            }}
-          >
+          <div className="h-11 w-40 inline-flex items-center justify-start">
             <img
               src={theme.logo}
               alt={theme.displayName}
-              className="h-full w-full object-contain"
+              className="h-full w-full object-contain object-left"
             />
           </div>
           <p className="text-sm leading-relaxed max-w-md opacity-80">

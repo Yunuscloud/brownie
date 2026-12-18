@@ -159,7 +159,7 @@ export const DEFAULT_COUPONS: DiscountCoupon[] = [
 ];
 
 export const DEFAULT_SETTINGS: StoreSettings = {
-  storeName: "BROWNİE & BROWNIE BAG",
+  storeName: "BROWNIE & BROWNIE BAG",
   whatsappNumber: "905551234567",
   announcementText:
     "2.500 ₺ ve Üzeri Tüm Siparişlerde Ücretsiz Sigortalı Kargo • Özel Hediye Paketiyle Gönderim",
@@ -169,7 +169,7 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   ibanInfo: {
     enabled: true,
     bankName: "Garanti BBVA",
-    accountHolder: "BROWNİE LUXURY",
+    accountHolder: "BROWNIE LUXURY",
     iban: "TR00 0006 2000 0000 0000 0000 00",
     note: "Havale/EFT açıklama kısmına ad soyadınızı veya sipariş numaranızı yazmayı unutmayınız.",
   },
@@ -179,7 +179,7 @@ export const DEFAULT_SETTINGS: StoreSettings = {
 };
 
 export const SEED_PRODUCTS: Product[] = [
-  // ==================== BROWNİE (4 Lüks Aksesuar / Tesbih / Bilezik / Kolye) ====================
+  // ==================== BROWNIE (4 Lüks Aksesuar / Tesbih / Bilezik / Kolye) ====================
   {
     id: "brownie-sovereign-kehribar-tesbih",
     brand: "brownie",
@@ -187,7 +187,7 @@ export const SEED_PRODUCTS: Product[] = [
     title: "Sovereign Ateş Kehribarı 33'lü Özel Kesim Tesbih",
     slug: "sovereign-ates-kehribari-tesbih",
     description:
-      "Usta tornacıların elinden çıkan, derin konyak-espresso tonlu kapsül kesim ateş kehribarı tesbih. 925 ayar altın mikron kaplama imame ve özel tasarım püskülüyle koleksiyonluk bir parça. Kadife BROWNİE kutusunda sertifikasıyla sunulur.",
+      "Usta tornacıların elinden çıkan, derin konyak-espresso tonlu kapsül kesim ateş kehribarı tesbih. 925 ayar altın mikron kaplama imame ve özel tasarım püskülüyle koleksiyonluk bir parça. Kadife BROWNIE kutusunda sertifikasıyla sunulur.",
     price: 3850,
     discountPrice: 3290,
     images: [
@@ -272,7 +272,7 @@ export const SEED_PRODUCTS: Product[] = [
     title: "Atelier Signet El İşçiliği Mührü Yüzük",
     slug: "atelier-signet-el-isciligi-muhru-yuzuk",
     description:
-      "Klasik mühür yüzük formunun modern BROWNİE estetiğiyle yeniden yorumu. Yumuşak oval üst yüzeyi, ağırlıklı dengeli gövdesi ve sıcak altın yansımasıyla her kombine sofistike bir imza atar.",
+      "Klasik mühür yüzük formunun modern BROWNIE estetiğiyle yeniden yorumu. Yumuşak oval üst yüzeyi, ağırlıklı dengeli gövdesi ve sıcak altın yansımasıyla her kombine sofistike bir imza atar.",
     price: 2150,
     discountPrice: null,
     images: [

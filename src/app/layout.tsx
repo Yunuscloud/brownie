@@ -26,13 +26,13 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
     default:
-      "BROWNİE & BROWNIE BAG | Lüks Aksesuar, Takı, Tesbih & Çanta Koleksiyonu",
-    template: "%s | BROWNİE & BROWNIE BAG",
+      "BROWNIE & BROWNIE BAG | Lüks Aksesuar, Takı, Tesbih & Çanta Koleksiyonu",
+    template: "%s | BROWNIE & BROWNIE BAG",
   },
   description:
-    "BROWNİE el işçiliği takı, bilezik, kolye, tesbih koleksiyonu ve BROWNIE BAG lüks hakiki deri çanta dünyasını keşfedin. WhatsApp hızlı sipariş ve güvenli alışveriş.",
+    "BROWNIE el işçiliği takı, bilezik, kolye, tesbih koleksiyonu ve BROWNIE BAG lüks hakiki deri çanta dünyasını keşfedin. WhatsApp hızlı sipariş ve güvenli alışveriş.",
   keywords: [
-    "BROWNİE",
+    "BROWNIE",
     "BROWNIE BAG",
     "lüks çanta",
     "hakiki deri çanta",
@@ -43,15 +43,15 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "tr_TR",
-    siteName: "BROWNİE & BROWNIE BAG",
+    siteName: "BROWNIE & BROWNIE BAG",
     title:
-      "BROWNİE & BROWNIE BAG | Lüks Aksesuar, Takı, Tesbih & Çanta Koleksiyonu",
+      "BROWNIE & BROWNIE BAG | Lüks Aksesuar, Takı, Tesbih & Çanta Koleksiyonu",
     description:
-      "BROWNİE el işçiliği takı, bilezik, kolye, tesbih koleksiyonu ve BROWNIE BAG lüks hakiki deri çanta dünyasını keşfedin.",
+      "BROWNIE el işçiliği takı, bilezik, kolye, tesbih koleksiyonu ve BROWNIE BAG lüks hakiki deri çanta dünyasını keşfedin.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "BROWNİE & BROWNIE BAG",
+    title: "BROWNIE & BROWNIE BAG",
     description:
       "El işçiliği lüks takı, aksesuar ve hakiki İtalyan deri çanta koleksiyonu.",
   },

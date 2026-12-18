@@ -20,7 +20,7 @@ export async function generateMetadata({
     };
   }
 
-  const brandName = BRANDS[product.brand]?.displayName || "BROWNİE";
+  const brandName = BRANDS[product.brand]?.displayName || "BROWNIE";
   const effectivePrice =
     typeof product.discountPrice === "number" &&
     product.discountPrice > 0 &&

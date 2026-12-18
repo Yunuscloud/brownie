@@ -26,8 +26,8 @@ export interface BrandConfig {
 export const BRANDS: Record<BrandId, BrandConfig> = {
   brownie: {
     id: "brownie",
-    name: "BROWNİE",
-    displayName: "BROWNİE",
+    name: "BROWNIE",
+    displayName: "BROWNIE",
     tagline: "Zamansız Mücevher & Özel Koleksiyon",
     subtitle: "Takı, Bilezik, Kolye, Tesbih & Özel Seri",
     description:

@@ -529,7 +529,7 @@ export function AdminDashboard() {
               B
             </span>
             <span className="text-white font-bold tracking-tight text-base truncate">
-              BROWNİE
+              BROWNIE
             </span>
           </div>
         )}
@@ -710,7 +710,7 @@ export function AdminDashboard() {
                       Online Mağaza
                     </p>
                     <p className="text-xs font-medium text-white truncate mt-0.5">
-                      BROWNİE
+                      BROWNIE
                     </p>
                   </div>
                 </div>
@@ -816,7 +816,7 @@ export function AdminDashboard() {
               className="px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-medium text-gray-700 bg-white outline-none focus:border-[#A67C3B]"
             >
               <option value="all">Tüm Satış Kanalları</option>
-              <option value="brownie">BROWNİE (Takı &amp; Aksesuar)</option>
+              <option value="brownie">BROWNIE (Takı &amp; Aksesuar)</option>
               <option value="brownie-bag">BROWNIE BAG (Çanta &amp; Deri)</option>
             </select>
           </div>
@@ -977,7 +977,7 @@ export function AdminDashboard() {
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-medium text-gray-600 flex items-center gap-2">
                       <Globe className="w-4 h-4 text-[#C5A059]" />
-                      BROWNİE (Takı &amp; Aksesuar)
+                      BROWNIE (Takı &amp; Aksesuar)
                     </span>
                     <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
                       Aktif
@@ -1072,7 +1072,7 @@ export function AdminDashboard() {
                       {b === "all"
                         ? "Tümü"
                         : b === "brownie"
-                        ? "BROWNİE"
+                        ? "BROWNIE"
                         : "BROWNIE BAG"}
                     </button>
                   ))}
@@ -1131,7 +1131,7 @@ export function AdminDashboard() {
                           </div>
                         </td>
                         <td className="px-4 py-3 font-medium">
-                          {p.brand === "brownie" ? "BROWNİE" : "BROWNIE BAG"}
+                          {p.brand === "brownie" ? "BROWNIE" : "BROWNIE BAG"}
                         </td>
                         <td className="px-4 py-3 text-gray-600">{p.category}</td>
                         <td className="px-4 py-3 font-semibold text-gray-900">
@@ -1400,7 +1400,7 @@ export function AdminDashboard() {
                       className="w-full px-3 py-2 rounded-lg border border-gray-200 text-xs"
                     >
                       <option value="all">Tüm Markalar</option>
-                      <option value="brownie">Sadece BROWNİE</option>
+                      <option value="brownie">Sadece BROWNIE</option>
                       <option value="brownie-bag">Sadece BROWNIE BAG</option>
                     </select>
                   </div>
@@ -1441,7 +1441,7 @@ export function AdminDashboard() {
                           {c.brand === "all"
                             ? "Tüm Mağazalar"
                             : c.brand === "brownie"
-                            ? "BROWNİE"
+                            ? "BROWNIE"
                             : "BROWNIE BAG"}
                         </p>
                       </div>
@@ -1851,7 +1851,7 @@ export function AdminDashboard() {
                           },
                         })
                       }
-                      placeholder="Örn: Yunus Altay / BROWNİE"
+                      placeholder="Örn: Yunus Altay / BROWNIE"
                       className="w-full px-3 py-2 rounded-lg border border-gray-200 text-sm"
                     />
                   </div>
@@ -2038,7 +2038,7 @@ function QuickStockRow({
             {product.title}
           </p>
           <p className="text-[11px] text-gray-500">
-            {product.brand === "brownie" ? "BROWNİE" : "BROWNIE BAG"} •{" "}
+            {product.brand === "brownie" ? "BROWNIE" : "BROWNIE BAG"} •{" "}
             {product.category}
           </p>
         </div>

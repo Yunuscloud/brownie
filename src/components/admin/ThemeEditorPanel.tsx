@@ -476,7 +476,7 @@ export function ThemeEditorPanel({
                     : "text-[#5C4938] hover:text-[#241608]"
                 }`}
               >
-                {b === "brownie" ? "BROWNİE" : "BROWNIE BAG"}
+                {b === "brownie" ? "BROWNIE" : "BROWNIE BAG"}
               </button>
             ))}
           </div>

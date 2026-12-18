@@ -428,16 +428,12 @@ export default function CheckoutPage() {
             <div className="flex items-center justify-between gap-4 pb-2">
               <Link
                 href={`/shop/${activeBrand}`}
-                className="h-12 w-36 rounded-lg overflow-hidden p-1.5 inline-flex items-center justify-center"
-                style={{
-                  backgroundColor: theme.surface,
-                  border: `1px solid ${theme.border}`,
-                }}
+                className="h-10 w-36 inline-flex items-center justify-start"
               >
                 <img
                   src={theme.logo}
                   alt={theme.displayName}
-                  className="h-full w-full object-contain"
+                  className="h-full w-full object-contain object-left"
                 />
               </Link>
 

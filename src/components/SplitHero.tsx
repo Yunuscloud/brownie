@@ -12,7 +12,7 @@ export function SplitHero() {
   const { setActiveBrand, getBrandTheme } = useStore();
   const containerRef = useRef<HTMLDivElement | null>(null);
 
-  // Percentage of the screen showing the LEFT brand (BROWNİE): 50% = exact half-and-half
+  // Percentage of the screen showing the LEFT brand (BROWNIE): 50% = exact half-and-half
   const [splitPercent, setSplitPercent] = useState<number>(50);
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const [enteringBrand, setEnteringBrand] = useState<BrandId | null>(null);
@@ -58,7 +58,7 @@ export function SplitHero() {
     if (!isDragging) return;
     setIsDragging(false);
 
-    // If user dragged far right (> 82%), enter BROWNİE; far left (< 18%), enter BROWNIE BAG
+    // If user dragged far right (> 82%), enter BROWNIE; far left (< 18%), enter BROWNIE BAG
     if (splitPercent >= 82) {
       enterBrand("brownie");
     } else if (splitPercent <= 18) {
@@ -143,7 +143,7 @@ export function SplitHero() {
         </div>
       </section>
 
-      {/* ==================== CLIPPED TOP LAYER (LEFT SIDE): BROWNİE ==================== */}
+      {/* ==================== CLIPPED TOP LAYER (LEFT SIDE): BROWNIE ==================== */}
       <section
         className="absolute inset-0 w-full h-full flex items-center justify-start overflow-hidden"
         style={{

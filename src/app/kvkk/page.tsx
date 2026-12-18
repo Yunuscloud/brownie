@@ -6,7 +6,7 @@ import { useStore } from "@/context/StoreContext";
 
 export default function KvkkPage() {
   const { settings } = useStore();
-  const storeName = settings.storeName || "BROWNİE & BROWNIE BAG";
+  const storeName = settings.storeName || "BROWNIE & BROWNIE BAG";
 
   return (
     <LegalPageLayout

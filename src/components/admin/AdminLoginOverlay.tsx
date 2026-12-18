@@ -374,7 +374,7 @@ export function AdminLoginOverlay({
           className="absolute -bottom-40 -right-24 w-[520px] h-[520px] rounded-full blur-[145px] opacity-20"
           style={{ backgroundColor: theme.accent }}
         />
-        {/* Subtle blurred dashboard silhouette in BROWNİE tones */}
+        {/* Subtle blurred dashboard silhouette in BROWNIE tones */}
         <div className="max-w-5xl mx-auto mt-16 px-8 opacity-15 blur-xl scale-105 select-none">
           <div
             className="h-10 w-60 rounded-xl mb-6"
@@ -423,17 +423,11 @@ export function AdminLoginOverlay({
             >
               {/* Brand Header */}
               <div className="flex items-center gap-3.5">
-                <div
-                  className="h-12 w-24 rounded-xl overflow-hidden flex items-center justify-center shrink-0 shadow-inner"
-                  style={{
-                    backgroundColor: "#241608",
-                    border: `1px solid ${theme.border}`,
-                  }}
-                >
+                <div className="h-10 w-28 flex items-center justify-center shrink-0">
                   <img
                     src={theme.logo}
                     alt={theme.displayName}
-                    className="h-full w-full object-contain p-1.5"
+                    className="h-full w-full object-contain"
                   />
                 </div>
                 <div className="min-w-0">

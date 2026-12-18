@@ -26,7 +26,7 @@ export default function PaymentSuccessPage() {
           Ödemeniz Başarıyla Onaylandı
         </h1>
         <p className="text-sm text-[#B5A592] leading-relaxed">
-          BROWNİE &amp; BROWNIE bag koleksiyonumuzu tercih ettiğiniz için teşekkür
+          BROWNIE &amp; BROWNIE bag koleksiyonumuzu tercih ettiğiniz için teşekkür
           ederiz. Siparişiniz özel hediye kutusunda hazırlanarak sigortalı kargo
           ile adresinize gönderilecektir.
         </p>
@@ -35,7 +35,7 @@ export default function PaymentSuccessPage() {
             href="/shop/brownie"
             className="flex-1 py-3 px-4 rounded-full bg-[#C5A059] text-[#241608] text-xs font-semibold uppercase tracking-[0.14em]"
           >
-            BROWNİE
+            BROWNIE
           </Link>
           <Link
             href="/shop/brownie-bag"

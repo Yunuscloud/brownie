@@ -107,11 +107,9 @@ export function Header({
             className="flex items-center group shrink-0"
           >
             <div
-              className="h-9 sm:h-12 max-w-[78px] sm:max-w-none rounded-lg overflow-hidden flex items-center justify-center p-1 transition-transform duration-300 group-hover:scale-[1.02]"
+              className="h-9 sm:h-11 max-w-[92px] sm:max-w-none flex items-center justify-center transition-transform duration-300 group-hover:scale-[1.02]"
               style={{
                 width: `${layout.logoWidth}px`,
-                backgroundColor: theme.bg,
-                border: `1px solid ${theme.border}`,
               }}
             >
               <img
