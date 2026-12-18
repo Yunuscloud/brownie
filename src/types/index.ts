@@ -88,6 +88,38 @@ export interface BrandThemeOverride {
   showcaseTiles?: ShowcaseTile[];
 }
 
+export type DeviceKind = "desktop" | "tablet" | "mobile";
+export type CardHoverAnimation = "zoom" | "lift" | "glow" | "tilt" | "minimal";
+export type ButtonHoverAnimation = "shine" | "scale" | "lift" | "invert";
+export type WhatsAppPosition =
+  | "bottom-right"
+  | "bottom-left"
+  | "top-right"
+  | "top-left";
+export type WhatsAppButtonStyle = "pill" | "icon" | "minimal";
+export type HeroLayoutStyle = "editorial" | "minimal" | "centered";
+export type HeaderSurfaceStyle = "glass" | "solid" | "minimal";
+export type CardSurfaceStyle = "clean" | "bordered" | "elevated";
+
+export interface DeviceThemeOverride {
+  announcementText?: string;
+  showAnnouncementBar?: boolean;
+  headerHeight?: number;
+  logoWidth?: number;
+  heroTitleSize?: number;
+  heroPaddingY?: number;
+  gridColumns?: 1 | 2 | 3 | 4;
+  cardGap?: number;
+  cardBorderRadius?: number;
+  cardTitleSize?: number;
+  cardPriceSize?: number;
+  showSearchBar?: boolean;
+  showQuickAddButton?: boolean;
+  showStockBadges?: boolean;
+  showFloatingWhatsApp?: boolean;
+  whatsappPosition?: WhatsAppPosition;
+}
+
 export interface SiteLayoutSettings {
   gridColumnsDesktop: 2 | 3 | 4;
   gridColumnsMobile: 1 | 2;
@@ -108,11 +140,20 @@ export interface SiteLayoutSettings {
   showQuickAddButton: boolean;
   showStockBadges: boolean;
   showFloatingWhatsApp: boolean;
+  // Rich customization & animation variety
+  cardHoverAnimation?: CardHoverAnimation;
+  buttonHoverAnimation?: ButtonHoverAnimation;
+  cardStyle?: CardSurfaceStyle;
+  heroStyle?: HeroLayoutStyle;
+  headerStyle?: HeaderSurfaceStyle;
+  whatsappPosition?: WhatsAppPosition;
+  whatsappStyle?: WhatsAppButtonStyle;
 }
 
 export interface SiteThemeSettings {
   layout: SiteLayoutSettings;
   brands: Record<BrandId, BrandThemeOverride>;
+  deviceOverrides?: Partial<Record<DeviceKind, DeviceThemeOverride>>;
 }
 
 export interface IbanPaymentSettings {

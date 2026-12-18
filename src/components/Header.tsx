@@ -45,12 +45,22 @@ export function Header({
     }
   };
 
+  const headerStyle = layout.headerStyle || "glass";
+
   return (
     <header
-      className="sticky top-0 z-40 transition-colors duration-500 backdrop-blur-md"
+      className={`sticky top-0 z-40 transition-colors duration-500 ${
+        headerStyle === "glass" ? "backdrop-blur-md" : ""
+      }`}
       style={{
-        backgroundColor: `${theme.bg}EB`,
-        borderBottom: `1px solid ${theme.border}`,
+        backgroundColor:
+          headerStyle === "solid"
+            ? theme.bg
+            : headerStyle === "minimal"
+            ? `${theme.bg}FA`
+            : `${theme.bg}EB`,
+        borderBottom:
+          headerStyle === "minimal" ? "none" : `1px solid ${theme.border}`,
         color: theme.text,
       }}
     >

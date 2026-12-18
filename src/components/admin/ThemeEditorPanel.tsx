@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Palette,
   Sliders,
@@ -21,22 +21,29 @@ import {
   ChevronLeft,
   Upload,
   Trash2,
-  ShoppingBag,
-  Search,
   ExternalLink,
   PanelTop,
+  MessageCircle,
+  Wand2,
 } from "lucide-react";
 import {
   BrandId,
   BrandThemeOverride,
+  ButtonHoverAnimation,
+  CardHoverAnimation,
+  CardSurfaceStyle,
+  DeviceKind,
+  DeviceThemeOverride,
+  HeaderSurfaceStyle,
+  HeroLayoutStyle,
   ShowcaseTile,
   SiteLayoutSettings,
   StoreSettings,
+  WhatsAppButtonStyle,
+  WhatsAppPosition,
 } from "@/types";
 import { DEFAULT_LAYOUT_SETTINGS, DEFAULT_THEME_SETTINGS } from "@/lib/seedData";
-import { useStore } from "@/context/StoreContext";
 import { uploadToCloudinary } from "@/lib/cloudinary";
-import { formatPrice } from "@/lib/utils";
 
 interface ThemeEditorPanelProps {
   settings: StoreSettings;
@@ -51,10 +58,9 @@ type StudioSection =
   | "hero"
   | "showcase"
   | "cards"
+  | "whatsapp"
   | "colors"
   | "categories";
-
-type DeviceMode = "desktop" | "tablet" | "mobile";
 
 const COLOR_PRESETS = [
   {
@@ -74,7 +80,7 @@ const COLOR_PRESETS = [
     muted: "#876347",
   },
   {
-    name: "Gece Siyahı",
+    name: "Gece Siyahı & Altın",
     bg: "#111113",
     surface: "#1B1B1F",
     text: "#F8F7F4",
@@ -89,16 +95,29 @@ const COLOR_PRESETS = [
     accent: "#8C2D2D",
     muted: "#7A5B5B",
   },
+  {
+    name: "Zümrüt & Şampanya",
+    bg: "#0D1F1A",
+    surface: "#152E27",
+    text: "#F4F1EA",
+    accent: "#D4B475",
+    muted: "#9DB5AC",
+  },
+  {
+    name: "Antrasit & Bronz",
+    bg: "#1C1B1A",
+    surface: "#282624",
+    text: "#F5F2EE",
+    accent: "#C88A56",
+    muted: "#A89F96",
+  },
 ];
 
-function isDarkHex(hex: string): boolean {
-  const cleaned = hex.trim().replace("#", "");
-  if (!/^[0-9a-fA-F]{6}$/.test(cleaned)) return true;
-  const r = parseInt(cleaned.slice(0, 2), 16);
-  const g = parseInt(cleaned.slice(2, 4), 16);
-  const b = parseInt(cleaned.slice(4, 6), 16);
-  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 < 0.52;
-}
+const DEVICE_LABELS: Record<DeviceKind, string> = {
+  desktop: "Masaüstü",
+  tablet: "Tablet",
+  mobile: "Mobil",
+};
 
 export function ThemeEditorPanel({
   settings,
@@ -106,18 +125,65 @@ export function ThemeEditorPanel({
   onSave,
   saving,
 }: ThemeEditorPanelProps) {
-  const { products } = useStore();
   const [selectedBrand, setSelectedBrand] = useState<BrandId>("brownie");
   const [section, setSection] = useState<StudioSection>("menu");
-  const [device, setDevice] = useState<DeviceMode>("desktop");
+  const [device, setDevice] = useState<DeviceKind>("desktop");
   const [mobileView, setMobileView] = useState<"editor" | "preview">("editor");
   const [newCategory, setNewCategory] = useState("");
   const [uploadingKey, setUploadingKey] = useState<string | null>(null);
+  const [iframeReady, setIframeReady] = useState(false);
 
-  const layout: SiteLayoutSettings = {
+  const iframeRef = useRef<HTMLIFrameElement | null>(null);
+
+  const baseLayout: SiteLayoutSettings = {
     ...DEFAULT_LAYOUT_SETTINGS,
     ...(settings.theme?.layout || {}),
   };
+
+  const currentDeviceOverride: DeviceThemeOverride =
+    settings.theme?.deviceOverrides?.[device] || {};
+
+  // Resolved values for the currently selected device (Masaüstü / Tablet / Mobil)
+  const devAnnouncementText =
+    currentDeviceOverride.announcementText !== undefined
+      ? currentDeviceOverride.announcementText
+      : settings.announcementText;
+  const devShowAnnouncementBar =
+    currentDeviceOverride.showAnnouncementBar ?? baseLayout.showAnnouncementBar;
+  const devHeaderHeight =
+    currentDeviceOverride.headerHeight ?? baseLayout.headerHeight;
+  const devLogoWidth = currentDeviceOverride.logoWidth ?? baseLayout.logoWidth;
+  const devHeroTitleSize =
+    currentDeviceOverride.heroTitleSize ?? baseLayout.heroTitleSize;
+  const devHeroPaddingY =
+    currentDeviceOverride.heroPaddingY ?? baseLayout.heroPaddingY;
+  const devGridColumns =
+    currentDeviceOverride.gridColumns ??
+    (device === "mobile"
+      ? baseLayout.gridColumnsMobile
+      : device === "tablet"
+      ? 2
+      : baseLayout.gridColumnsDesktop);
+  const devCardGap = currentDeviceOverride.cardGap ?? baseLayout.cardGap;
+  const devCardBorderRadius =
+    currentDeviceOverride.cardBorderRadius ?? baseLayout.cardBorderRadius;
+  const devCardTitleSize =
+    currentDeviceOverride.cardTitleSize ?? baseLayout.cardTitleSize;
+  const devCardPriceSize =
+    currentDeviceOverride.cardPriceSize ?? baseLayout.cardPriceSize;
+  const devShowSearchBar =
+    currentDeviceOverride.showSearchBar ?? baseLayout.showSearchBar;
+  const devShowQuickAddButton =
+    currentDeviceOverride.showQuickAddButton ?? baseLayout.showQuickAddButton;
+  const devShowStockBadges =
+    currentDeviceOverride.showStockBadges ?? baseLayout.showStockBadges;
+  const devShowFloatingWhatsApp =
+    currentDeviceOverride.showFloatingWhatsApp ??
+    baseLayout.showFloatingWhatsApp;
+  const devWhatsappPosition: WhatsAppPosition =
+    currentDeviceOverride.whatsappPosition ??
+    baseLayout.whatsappPosition ??
+    "bottom-right";
 
   const brandOverride: BrandThemeOverride = {
     ...DEFAULT_THEME_SETTINGS.brands[selectedBrand],
@@ -129,33 +195,102 @@ export function ThemeEditorPanel({
     DEFAULT_THEME_SETTINGS.brands[selectedBrand].showcaseTiles ??
     [];
 
-  const previewProducts = useMemo(
-    () =>
-      products
-        .filter((p) => p.brand === selectedBrand && p.active)
-        .slice(0, 6),
-    [products, selectedBrand]
-  );
+  // Stream live draft settings & active preview device to the real scrollable iframe at 0ms latency!
+  const syncPreviewToIframe = useCallback(() => {
+    const win = iframeRef.current?.contentWindow;
+    if (!win) return;
+    win.postMessage(
+      {
+        type: "BROWNIE_PREVIEW_SYNC",
+        settings,
+        previewDevice: device,
+      },
+      window.location.origin
+    );
+  }, [settings, device]);
 
-  const updateLayout = <K extends keyof SiteLayoutSettings>(
+  useEffect(() => {
+    syncPreviewToIframe();
+  }, [syncPreviewToIframe, iframeReady]);
+
+  useEffect(() => {
+    const onMsg = (e: MessageEvent) => {
+      if (e.origin !== window.location.origin) return;
+      if (e.data?.type === "BROWNIE_PREVIEW_READY") {
+        setIframeReady(true);
+        syncPreviewToIframe();
+      }
+    };
+    window.addEventListener("message", onMsg);
+    return () => window.removeEventListener("message", onMsg);
+  }, [syncPreviewToIframe]);
+
+  const buildNextTheme = (
+    nextLayout: SiteLayoutSettings,
+    nextBrands: Record<BrandId, BrandThemeOverride>,
+    nextDeviceOverrides: Partial<Record<DeviceKind, DeviceThemeOverride>>
+  ) => ({
+    layout: nextLayout,
+    brands: nextBrands,
+    deviceOverrides: nextDeviceOverrides,
+  });
+
+  const getAllBrands = (): Record<BrandId, BrandThemeOverride> => ({
+    brownie: {
+      ...DEFAULT_THEME_SETTINGS.brands.brownie,
+      ...(settings.theme?.brands?.brownie || {}),
+    },
+    "brownie-bag": {
+      ...DEFAULT_THEME_SETTINGS.brands["brownie-bag"],
+      ...(settings.theme?.brands?.["brownie-bag"] || {}),
+    },
+  });
+
+  const getAllDeviceOverrides = (): Partial<
+    Record<DeviceKind, DeviceThemeOverride>
+  > => ({
+    desktop: { ...(settings.theme?.deviceOverrides?.desktop || {}) },
+    tablet: { ...(settings.theme?.deviceOverrides?.tablet || {}) },
+    mobile: { ...(settings.theme?.deviceOverrides?.mobile || {}) },
+  });
+
+  // Update global layout setting (applies to all devices unless overridden)
+  const updateGlobalLayout = <K extends keyof SiteLayoutSettings>(
     key: K,
     value: SiteLayoutSettings[K]
   ) => {
     onChange({
       ...settings,
-      theme: {
-        layout: { ...layout, [key]: value },
-        brands: {
-          brownie: {
-            ...DEFAULT_THEME_SETTINGS.brands.brownie,
-            ...(settings.theme?.brands?.brownie || {}),
-          },
-          "brownie-bag": {
-            ...DEFAULT_THEME_SETTINGS.brands["brownie-bag"],
-            ...(settings.theme?.brands?.["brownie-bag"] || {}),
-          },
-        },
-      },
+      theme: buildNextTheme(
+        { ...baseLayout, [key]: value },
+        getAllBrands(),
+        getAllDeviceOverrides()
+      ),
+    });
+  };
+
+  // Update device-specific setting (ONLY affects currently selected Desktop / Tablet / Mobile!)
+  const updateDeviceSetting = <K extends keyof DeviceThemeOverride>(
+    key: K,
+    value: DeviceThemeOverride[K]
+  ) => {
+    const all = getAllDeviceOverrides();
+    all[device] = {
+      ...(all[device] || {}),
+      [key]: value,
+    };
+    onChange({
+      ...settings,
+      theme: buildNextTheme(baseLayout, getAllBrands(), all),
+    });
+  };
+
+  const resetCurrentDeviceOverrides = () => {
+    const all = getAllDeviceOverrides();
+    all[device] = {};
+    onChange({
+      ...settings,
+      theme: buildNextTheme(baseLayout, getAllBrands(), all),
     });
   };
 
@@ -163,33 +298,21 @@ export function ThemeEditorPanel({
     key: K,
     value: BrandThemeOverride[K]
   ) => {
+    const allBrands = getAllBrands();
+    allBrands[selectedBrand] = {
+      ...allBrands[selectedBrand],
+      [key]: value,
+    };
     onChange({
       ...settings,
-      theme: {
-        layout,
-        brands: {
-          brownie:
-            selectedBrand === "brownie"
-              ? { ...brandOverride, [key]: value }
-              : {
-                  ...DEFAULT_THEME_SETTINGS.brands.brownie,
-                  ...(settings.theme?.brands?.brownie || {}),
-                },
-          "brownie-bag":
-            selectedBrand === "brownie-bag"
-              ? { ...brandOverride, [key]: value }
-              : {
-                  ...DEFAULT_THEME_SETTINGS.brands["brownie-bag"],
-                  ...(settings.theme?.brands?.["brownie-bag"] || {}),
-                },
-        },
-      },
+      theme: buildNextTheme(baseLayout, allBrands, getAllDeviceOverrides()),
     });
   };
 
   const applyColorPreset = (preset: (typeof COLOR_PRESETS)[number]) => {
-    const nextBrand: BrandThemeOverride = {
-      ...brandOverride,
+    const allBrands = getAllBrands();
+    allBrands[selectedBrand] = {
+      ...allBrands[selectedBrand],
       bg: preset.bg,
       surface: preset.surface,
       text: preset.text,
@@ -198,25 +321,7 @@ export function ThemeEditorPanel({
     };
     onChange({
       ...settings,
-      theme: {
-        layout,
-        brands: {
-          brownie:
-            selectedBrand === "brownie"
-              ? nextBrand
-              : {
-                  ...DEFAULT_THEME_SETTINGS.brands.brownie,
-                  ...(settings.theme?.brands?.brownie || {}),
-                },
-          "brownie-bag":
-            selectedBrand === "brownie-bag"
-              ? nextBrand
-              : {
-                  ...DEFAULT_THEME_SETTINGS.brands["brownie-bag"],
-                  ...(settings.theme?.brands?.["brownie-bag"] || {}),
-                },
-        },
-      },
+      theme: buildNextTheme(baseLayout, allBrands, getAllDeviceOverrides()),
     });
   };
 
@@ -238,7 +343,7 @@ export function ThemeEditorPanel({
   const handleResetDefaults = () => {
     if (
       !window.confirm(
-        "Tüm tema ve yerleşim ayarlarını varsayılan haline sıfırlamak istiyor musunuz?"
+        "Tüm tema, cihaz bazlı kurallar ve yerleşim ayarlarını varsayılan haline sıfırlamak istiyor musunuz?"
       )
     ) {
       return;
@@ -279,10 +384,7 @@ export function ThemeEditorPanel({
     updateBrand("showcaseTiles", [...showcaseTiles, newTile]);
   };
 
-  const updateShowcaseTile = (
-    id: string,
-    patch: Partial<ShowcaseTile>
-  ) => {
+  const updateShowcaseTile = (id: string, patch: Partial<ShowcaseTile>) => {
     updateBrand(
       "showcaseTiles",
       showcaseTiles.map((t) => (t.id === id ? { ...t, ...patch } : t))
@@ -296,9 +398,6 @@ export function ThemeEditorPanel({
     );
   };
 
-  const isDark = isDarkHex(brandOverride.bg);
-  const borderCol = isDark ? "rgba(197,160,89,0.25)" : "rgba(107,68,35,0.2)";
-
   const studioSections: {
     id: Exclude<StudioSection, "menu">;
     label: string;
@@ -308,13 +407,13 @@ export function ThemeEditorPanel({
     {
       id: "header",
       label: "Üst Menü & Duyuru",
-      desc: "Logo, üst bar yüksekliği ve duyuru şeridi",
+      desc: "Cihaza özel duyuru, logo, menü stili ve yükseklik",
       icon: PanelTop,
     },
     {
       id: "hero",
       label: "Hero & Marka İçeriği",
-      desc: "Başlık, slogan, açıklama ve kapak görseli",
+      desc: "Hero düzeni, slogan, açıklama ve kapak fotoğrafı",
       icon: Type,
     },
     {
@@ -325,37 +424,36 @@ export function ThemeEditorPanel({
     },
     {
       id: "cards",
-      label: "Ürün Kartları & Izgara",
-      desc: "Sütun sayısı, kart oranı, boşluk ve butonlar",
-      icon: LayoutGrid,
+      label: "Ürün Kartları & Animasyonlar",
+      desc: "Hover animasyonları, kart stili, sütun ve butonlar",
+      icon: Wand2,
+    },
+    {
+      id: "whatsapp",
+      label: "WhatsApp & Yüzen Buton",
+      desc: "Konum (4 köşe), görünüm stili ve cihaza özel aç/kapa",
+      icon: MessageCircle,
     },
     {
       id: "colors",
       label: "Renk Paleti & Tema",
-      desc: "Arka plan, kart, vurgu renkleri ve hazır temalar",
+      desc: "6 lüks hazır palet ve özel renk seçiciler",
       icon: Palette,
     },
     {
       id: "categories",
-      label: "Kategoriler & Görünürlük",
-      desc: "Kategori yönetimi, arama ve WhatsApp görünümü",
+      label: "Kategoriler & Arama",
+      desc: "Kategori ekle/sil ve arama çubuğu kontrolü",
       icon: Sliders,
     },
   ];
 
-  const aspectClass =
-    layout.cardAspectRatio === "1/1"
-      ? "aspect-square"
-      : layout.cardAspectRatio === "3/4"
-      ? "aspect-[3/4]"
-      : layout.cardAspectRatio === "4/3"
-      ? "aspect-[4/3]"
-      : "aspect-[4/5]";
+  const hasDeviceCustomizations = Object.keys(currentDeviceOverride).length > 0;
 
   return (
     <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden flex flex-col">
       {/* ==================== TOP STUDIO TOOLBAR ==================== */}
-      <div className="px-4 py-3 border-b border-gray-200 bg-gray-50/90 flex flex-wrap items-center justify-between gap-3">
+      <div className="px-4 py-3 border-b border-gray-200 bg-gray-50/95 flex flex-wrap items-center justify-between gap-3">
         {/* Left: Brand Switcher */}
         <div className="flex items-center gap-2 flex-wrap">
           <span className="inline-flex items-center gap-1.5 text-xs font-bold text-gray-900 mr-1">
@@ -368,7 +466,10 @@ export function ThemeEditorPanel({
               <button
                 key={b}
                 type="button"
-                onClick={() => setSelectedBrand(b)}
+                onClick={() => {
+                  setSelectedBrand(b);
+                  setIframeReady(false);
+                }}
                 className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
                   selectedBrand === b
                     ? "bg-white text-gray-900 shadow-sm"
@@ -381,8 +482,8 @@ export function ThemeEditorPanel({
           </div>
         </div>
 
-        {/* Center: Device Preview Switcher (Desktop / Tablet / Mobile) */}
-        <div className="hidden lg:flex items-center gap-1 p-1 rounded-lg bg-gray-200/75">
+        {/* Center: Per-Device Switcher (Desktop / Tablet / Mobile) */}
+        <div className="flex items-center gap-1 p-1 rounded-lg bg-gray-200/80">
           {(
             [
               { id: "desktop", label: "Masaüstü", icon: Monitor },
@@ -391,20 +492,26 @@ export function ThemeEditorPanel({
             ] as const
           ).map((d) => {
             const Icon = d.icon;
+            const hasOverride =
+              Object.keys(settings.theme?.deviceOverrides?.[d.id] || {})
+                .length > 0;
             return (
               <button
                 key={d.id}
                 type="button"
                 onClick={() => setDevice(d.id)}
-                title={d.label}
-                className={`px-2.5 py-1.5 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-all ${
+                title={`${d.label} Görünümü & Kuralları`}
+                className={`relative px-2.5 py-1.5 rounded-md text-xs font-semibold inline-flex items-center gap-1.5 transition-all ${
                   device === d.id
                     ? "bg-white text-indigo-600 shadow-sm"
                     : "text-gray-600 hover:text-gray-900"
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
-                <span>{d.label}</span>
+                <span className="hidden sm:inline">{d.label}</span>
+                {hasOverride && (
+                  <span className="w-1.5 h-1.5 rounded-full bg-indigo-500" />
+                )}
               </button>
             );
           })}
@@ -433,7 +540,7 @@ export function ThemeEditorPanel({
             }`}
           >
             <Eye className="w-3.5 h-3.5" />
-            <span>Önizleme</span>
+            <span>Canlı Site</span>
           </button>
         </div>
 
@@ -446,13 +553,13 @@ export function ThemeEditorPanel({
             className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-gray-200 bg-white text-xs font-medium text-gray-700 hover:bg-gray-50"
           >
             <ExternalLink className="w-3.5 h-3.5" />
-            <span>Canlı Aç</span>
+            <span>Yeni Sekmede Aç</span>
           </a>
 
           <button
             type="button"
             onClick={handleResetDefaults}
-            title="Varsayılana Sıfırla"
+            title="Tüm Ayarları Sıfırla"
             className="p-2 rounded-lg border border-gray-200 bg-white text-gray-600 hover:text-gray-900 hover:bg-gray-50"
           >
             <RotateCcw className="w-4 h-4" />
@@ -474,18 +581,38 @@ export function ThemeEditorPanel({
         </div>
       </div>
 
+      {/* Active Device Context Strip */}
+      <div className="px-4 py-2 bg-indigo-50/70 border-b border-indigo-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-indigo-900">
+        <span className="font-medium">
+          Aktif Düzenleme Cihazı:{" "}
+          <strong className="font-bold">{DEVICE_LABELS[device]}</strong> — Cihaz
+          işaretli ayarlar yalnızca{" "}
+          <strong>{DEVICE_LABELS[device].toLowerCase()}</strong> görünümüne
+          kaydedilir.
+        </span>
+        {hasDeviceCustomizations && (
+          <button
+            type="button"
+            onClick={resetCurrentDeviceOverrides}
+            className="text-indigo-700 hover:text-indigo-950 font-semibold underline"
+          >
+            {DEVICE_LABELS[device]} özel ayarlarını sıfırla
+          </button>
+        )}
+      </div>
+
       {/* ==================== SPLIT-SCREEN WORKSPACE ==================== */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 min-h-[680px]">
+      <div className="grid grid-cols-1 lg:grid-cols-12 min-h-[760px]">
         {/* LEFT SIDEBAR: SECTION DRILL-DOWN CONTROLS */}
         <div
-          className={`lg:col-span-4 border-r border-gray-200 bg-white flex flex-col max-h-[780px] overflow-y-auto ${
+          className={`lg:col-span-4 border-r border-gray-200 bg-white flex flex-col max-h-[820px] overflow-y-auto ${
             mobileView === "preview" ? "hidden lg:flex" : "flex"
           }`}
         >
           {section === "menu" ? (
             <div className="p-4 space-y-2">
               <p className="px-1 pb-1 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
-                Bölüm Seçin ({brandOverride.displayName})
+                Bölümler ({brandOverride.displayName} • {DEVICE_LABELS[device]})
               </p>
               {studioSections.map((item) => {
                 const Icon = item.icon;
@@ -516,18 +643,23 @@ export function ThemeEditorPanel({
             </div>
           ) : (
             <div className="flex flex-col h-full">
-              {/* Sub-section Header with Back Button */}
-              <div className="px-4 py-3 border-b border-gray-100 bg-gray-50/60 flex items-center gap-2 sticky top-0 z-10">
-                <button
-                  type="button"
-                  onClick={() => setSection("menu")}
-                  className="p-1.5 rounded-lg hover:bg-gray-200/70 text-gray-700"
-                  aria-label="Geri"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                <span className="text-sm font-bold text-gray-900">
-                  {studioSections.find((s) => s.id === section)?.label}
+              {/* Sub-section Header */}
+              <div className="px-4 py-3 border-b border-gray-100 bg-gray-50/80 flex items-center justify-between gap-2 sticky top-0 z-10">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSection("menu")}
+                    className="p-1.5 rounded-lg hover:bg-gray-200/70 text-gray-700"
+                    aria-label="Geri"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <span className="text-sm font-bold text-gray-900">
+                    {studioSections.find((s) => s.id === section)?.label}
+                  </span>
+                </div>
+                <span className="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold">
+                  {DEVICE_LABELS[device]}
                 </span>
               </div>
 
@@ -536,27 +668,49 @@ export function ThemeEditorPanel({
                 {section === "header" && (
                   <>
                     <ToggleRow
-                      label="Üst Duyuru Çubuğunu Göster"
-                      checked={layout.showAnnouncementBar}
-                      onChange={(v) => updateLayout("showAnnouncementBar", v)}
+                      label={`Duyuru Çubuğunu Göster (${DEVICE_LABELS[device]})`}
+                      checked={devShowAnnouncementBar}
+                      onChange={(v) =>
+                        updateDeviceSetting("showAnnouncementBar", v)
+                      }
                     />
 
                     <div className="space-y-1.5">
-                      <label className="text-xs font-semibold text-gray-700">
-                        Duyuru Metni
+                      <label className="text-xs font-semibold text-gray-700 flex items-center justify-between">
+                        <span>Duyuru Metni</span>
+                        <span className="text-[10px] text-indigo-600 font-semibold">
+                          Sadece {DEVICE_LABELS[device]}
+                        </span>
                       </label>
                       <textarea
                         rows={2}
-                        value={settings.announcementText}
+                        value={devAnnouncementText}
                         onChange={(e) =>
-                          onChange({
-                            ...settings,
-                            announcementText: e.target.value,
-                          })
+                          updateDeviceSetting(
+                            "announcementText",
+                            e.target.value
+                          )
                         }
+                        placeholder={`${DEVICE_LABELS[device]} için özel duyuru yazın...`}
                         className="w-full px-3 py-2 rounded-lg border border-gray-200 text-xs outline-none focus:border-indigo-500 resize-none"
                       />
                     </div>
+
+                    <OptionGrid
+                      label="Üst Menü Yüzey Stili"
+                      value={baseLayout.headerStyle || "glass"}
+                      options={[
+                        { value: "glass", label: "Buzlu Cam" },
+                        { value: "solid", label: "Düz Mat" },
+                        { value: "minimal", label: "Çerçevesiz" },
+                      ]}
+                      onChange={(v) =>
+                        updateGlobalLayout(
+                          "headerStyle",
+                          v as HeaderSurfaceStyle
+                        )
+                      }
+                    />
 
                     <div className="space-y-2">
                       <label className="text-xs font-semibold text-gray-700 block">
@@ -604,20 +758,20 @@ export function ThemeEditorPanel({
                     </div>
 
                     <RangeRow
-                      label="Logo Genişliği"
-                      value={layout.logoWidth}
-                      min={80}
+                      label={`Logo Genişliği (${DEVICE_LABELS[device]})`}
+                      value={devLogoWidth}
+                      min={72}
                       max={180}
                       unit="px"
-                      onChange={(v) => updateLayout("logoWidth", v)}
+                      onChange={(v) => updateDeviceSetting("logoWidth", v)}
                     />
                     <RangeRow
-                      label="Üst Menü Yüksekliği"
-                      value={layout.headerHeight}
+                      label={`Üst Menü Yüksekliği (${DEVICE_LABELS[device]})`}
+                      value={devHeaderHeight}
                       min={56}
                       max={96}
                       unit="px"
-                      onChange={(v) => updateLayout("headerHeight", v)}
+                      onChange={(v) => updateDeviceSetting("headerHeight", v)}
                     />
                   </>
                 )}
@@ -625,6 +779,19 @@ export function ThemeEditorPanel({
                 {/* ===== 2. HERO & MARKA İÇERİĞİ ===== */}
                 {section === "hero" && (
                   <>
+                    <OptionGrid
+                      label="Hero Görünüm Stili"
+                      value={baseLayout.heroStyle || "editorial"}
+                      options={[
+                        { value: "editorial", label: "Editoryal" },
+                        { value: "centered", label: "Ortalanmış" },
+                        { value: "minimal", label: "Minimal" },
+                      ]}
+                      onChange={(v) =>
+                        updateGlobalLayout("heroStyle", v as HeroLayoutStyle)
+                      }
+                    />
+
                     <div className="space-y-1.5">
                       <label className="text-xs font-semibold text-gray-700">
                         Marka Görünen Adı
@@ -658,7 +825,9 @@ export function ThemeEditorPanel({
                       <input
                         type="text"
                         value={brandOverride.subtitle}
-                        onChange={(e) => updateBrand("subtitle", e.target.value)}
+                        onChange={(e) =>
+                          updateBrand("subtitle", e.target.value)
+                        }
                         className="w-full px-3 py-2 rounded-lg border border-gray-200 text-xs outline-none focus:border-indigo-500"
                       />
                     </div>
@@ -701,32 +870,23 @@ export function ThemeEditorPanel({
                           }}
                         />
                       </label>
-                      <input
-                        type="text"
-                        value={brandOverride.heroImage}
-                        onChange={(e) =>
-                          updateBrand("heroImage", e.target.value)
-                        }
-                        placeholder="Görsel URL..."
-                        className="w-full px-3 py-2 rounded-lg border border-gray-200 text-xs outline-none"
-                      />
                     </div>
 
                     <RangeRow
-                      label="Hero Başlık Boyutu"
-                      value={layout.heroTitleSize}
-                      min={28}
+                      label={`Hero Başlık Boyutu (${DEVICE_LABELS[device]})`}
+                      value={devHeroTitleSize}
+                      min={24}
                       max={64}
                       unit="px"
-                      onChange={(v) => updateLayout("heroTitleSize", v)}
+                      onChange={(v) => updateDeviceSetting("heroTitleSize", v)}
                     />
                     <RangeRow
-                      label="Hero Dikey Boşluk"
-                      value={layout.heroPaddingY}
-                      min={24}
+                      label={`Hero Dikey Boşluk (${DEVICE_LABELS[device]})`}
+                      value={devHeroPaddingY}
+                      min={20}
                       max={120}
                       unit="px"
-                      onChange={(v) => updateLayout("heroPaddingY", v)}
+                      onChange={(v) => updateDeviceSetting("heroPaddingY", v)}
                     />
                   </>
                 )}
@@ -836,7 +996,7 @@ export function ThemeEditorPanel({
                                 subtitle: e.target.value,
                               })
                             }
-                            placeholder="Alt başlık (opsiyonel)"
+                            placeholder="Alt başlık"
                             className="w-full px-2.5 py-1.5 rounded-lg border border-gray-200 bg-white text-xs outline-none"
                           />
                           <select
@@ -860,23 +1020,74 @@ export function ThemeEditorPanel({
                   </>
                 )}
 
-                {/* ===== 4. ÜRÜN KARTLARI & IZGARA ===== */}
+                {/* ===== 4. ÜRÜN KARTLARI & ANİMASYONLAR ===== */}
                 {section === "cards" && (
                   <>
+                    <OptionGrid
+                      label="Kart Hover Animasyonu (Mouse Üstüne Gelince)"
+                      value={baseLayout.cardHoverAnimation || "zoom"}
+                      options={[
+                        { value: "zoom", label: "Yakınlaşma" },
+                        { value: "lift", label: "Yükselme" },
+                        { value: "glow", label: "Altın Işıltı" },
+                        { value: "tilt", label: "3D Eğim" },
+                        { value: "minimal", label: "Sade" },
+                      ]}
+                      onChange={(v) =>
+                        updateGlobalLayout(
+                          "cardHoverAnimation",
+                          v as CardHoverAnimation
+                        )
+                      }
+                    />
+
+                    <OptionGrid
+                      label="Buton Hover Animasyonu"
+                      value={baseLayout.buttonHoverAnimation || "shine"}
+                      options={[
+                        { value: "shine", label: "Parlama" },
+                        { value: "scale", label: "Büyüme" },
+                        { value: "lift", label: "Yükselme" },
+                        { value: "invert", label: "Yumuşak" },
+                      ]}
+                      onChange={(v) =>
+                        updateGlobalLayout(
+                          "buttonHoverAnimation",
+                          v as ButtonHoverAnimation
+                        )
+                      }
+                    />
+
+                    <OptionGrid
+                      label="Kart Yüzey Stili"
+                      value={baseLayout.cardStyle || "clean"}
+                      options={[
+                        { value: "clean", label: "Saf Görsel" },
+                        { value: "bordered", label: "Çerçeveli" },
+                        { value: "elevated", label: "Gölge Derinliği" },
+                      ]}
+                      onChange={(v) =>
+                        updateGlobalLayout("cardStyle", v as CardSurfaceStyle)
+                      }
+                    />
+
                     <div className="space-y-1.5">
                       <label className="text-xs font-semibold text-gray-700">
-                        Masaüstü Sütun Sayısı
+                        Sütun Sayısı ({DEVICE_LABELS[device]})
                       </label>
                       <div className="grid grid-cols-3 gap-2">
-                        {([2, 3, 4] as const).map((cols) => (
+                        {(device === "mobile"
+                          ? ([1, 2] as const)
+                          : ([2, 3, 4] as const)
+                        ).map((cols) => (
                           <button
                             key={cols}
                             type="button"
                             onClick={() =>
-                              updateLayout("gridColumnsDesktop", cols)
+                              updateDeviceSetting("gridColumns", cols)
                             }
                             className={`py-2 rounded-lg text-xs font-semibold border ${
-                              layout.gridColumnsDesktop === cols
+                              devGridColumns === cols
                                 ? "bg-indigo-600 text-white border-indigo-600"
                                 : "bg-white text-gray-700 border-gray-200"
                             }`}
@@ -887,112 +1098,137 @@ export function ThemeEditorPanel({
                       </div>
                     </div>
 
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-semibold text-gray-700">
-                        Mobil Sütun Sayısı
-                      </label>
-                      <div className="grid grid-cols-2 gap-2">
-                        {([1, 2] as const).map((cols) => (
-                          <button
-                            key={cols}
-                            type="button"
-                            onClick={() =>
-                              updateLayout("gridColumnsMobile", cols)
-                            }
-                            className={`py-2 rounded-lg text-xs font-semibold border ${
-                              layout.gridColumnsMobile === cols
-                                ? "bg-indigo-600 text-white border-indigo-600"
-                                : "bg-white text-gray-700 border-gray-200"
-                            }`}
-                          >
-                            {cols} Sütun
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-semibold text-gray-700">
-                        Fotoğraf Oranı
-                      </label>
-                      <div className="grid grid-cols-4 gap-1.5">
-                        {(["3/4", "4/5", "1/1", "4/3"] as const).map((r) => (
-                          <button
-                            key={r}
-                            type="button"
-                            onClick={() => updateLayout("cardAspectRatio", r)}
-                            className={`py-1.5 rounded-lg text-xs font-semibold border ${
-                              layout.cardAspectRatio === r
-                                ? "bg-indigo-600 text-white border-indigo-600"
-                                : "bg-white text-gray-700 border-gray-200"
-                            }`}
-                          >
-                            {r}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
+                    <OptionGrid
+                      label="Fotoğraf Oranı"
+                      value={baseLayout.cardAspectRatio}
+                      options={[
+                        { value: "3/4", label: "3/4" },
+                        { value: "4/5", label: "4/5" },
+                        { value: "1/1", label: "1/1" },
+                        { value: "4/3", label: "4/3" },
+                      ]}
+                      onChange={(v) =>
+                        updateGlobalLayout(
+                          "cardAspectRatio",
+                          v as SiteLayoutSettings["cardAspectRatio"]
+                        )
+                      }
+                    />
 
                     <RangeRow
-                      label="Kart Köşe Yuvarlaklığı"
-                      value={layout.cardBorderRadius}
+                      label={`Köşe Yuvarlaklığı (${DEVICE_LABELS[device]})`}
+                      value={devCardBorderRadius}
                       min={0}
                       max={32}
                       unit="px"
-                      onChange={(v) => updateLayout("cardBorderRadius", v)}
+                      onChange={(v) =>
+                        updateDeviceSetting("cardBorderRadius", v)
+                      }
                     />
                     <RangeRow
-                      label="Kartlar Arası Boşluk"
-                      value={layout.cardGap}
+                      label={`Kartlar Arası Boşluk (${DEVICE_LABELS[device]})`}
+                      value={devCardGap}
                       min={8}
                       max={40}
                       unit="px"
-                      onChange={(v) => updateLayout("cardGap", v)}
+                      onChange={(v) => updateDeviceSetting("cardGap", v)}
                     />
                     <RangeRow
-                      label="Başlık Yazı Boyutu"
-                      value={layout.cardTitleSize}
-                      min={14}
+                      label={`Başlık Boyutu (${DEVICE_LABELS[device]})`}
+                      value={devCardTitleSize}
+                      min={13}
                       max={24}
                       unit="px"
-                      onChange={(v) => updateLayout("cardTitleSize", v)}
+                      onChange={(v) => updateDeviceSetting("cardTitleSize", v)}
                     />
                     <RangeRow
-                      label="Fiyat Yazı Boyutu"
-                      value={layout.cardPriceSize}
+                      label={`Fiyat Boyutu (${DEVICE_LABELS[device]})`}
+                      value={devCardPriceSize}
                       min={12}
                       max={22}
                       unit="px"
-                      onChange={(v) => updateLayout("cardPriceSize", v)}
+                      onChange={(v) => updateDeviceSetting("cardPriceSize", v)}
                     />
                     <RangeRow
                       label="Buton Yuvarlaklığı"
-                      value={Math.min(layout.buttonBorderRadius, 32)}
+                      value={Math.min(baseLayout.buttonBorderRadius, 32)}
                       min={0}
                       max={32}
                       unit="px"
-                      onChange={(v) => updateLayout("buttonBorderRadius", v)}
+                      onChange={(v) =>
+                        updateGlobalLayout("buttonBorderRadius", v)
+                      }
                     />
 
                     <ToggleRow
-                      label="Sepete Ekle Butonunu Göster"
-                      checked={layout.showQuickAddButton}
-                      onChange={(v) => updateLayout("showQuickAddButton", v)}
+                      label={`Sepete Ekle Butonu (${DEVICE_LABELS[device]})`}
+                      checked={devShowQuickAddButton}
+                      onChange={(v) =>
+                        updateDeviceSetting("showQuickAddButton", v)
+                      }
                     />
                     <ToggleRow
-                      label="Stok & İndirim Rozetlerini Göster"
-                      checked={layout.showStockBadges}
-                      onChange={(v) => updateLayout("showStockBadges", v)}
+                      label={`Stok & İndirim Rozetleri (${DEVICE_LABELS[device]})`}
+                      checked={devShowStockBadges}
+                      onChange={(v) =>
+                        updateDeviceSetting("showStockBadges", v)
+                      }
                     />
                   </>
                 )}
 
-                {/* ===== 5. RENK PALETİ & TEMA ===== */}
+                {/* ===== 5. WHATSAPP & YÜZEN BUTON ===== */}
+                {section === "whatsapp" && (
+                  <>
+                    <ToggleRow
+                      label={`WhatsApp Butonunu Göster (${DEVICE_LABELS[device]})`}
+                      checked={devShowFloatingWhatsApp}
+                      onChange={(v) =>
+                        updateDeviceSetting("showFloatingWhatsApp", v)
+                      }
+                    />
+
+                    <OptionGrid
+                      label={`WhatsApp Ekran Konumu (${DEVICE_LABELS[device]})`}
+                      value={devWhatsappPosition}
+                      options={[
+                        { value: "bottom-right", label: "Sağ Alt" },
+                        { value: "bottom-left", label: "Sol Alt" },
+                        { value: "top-right", label: "Sağ Üst" },
+                        { value: "top-left", label: "Sol Üst" },
+                      ]}
+                      onChange={(v) =>
+                        updateDeviceSetting(
+                          "whatsappPosition",
+                          v as WhatsAppPosition
+                        )
+                      }
+                    />
+
+                    <OptionGrid
+                      label="WhatsApp Buton Stili"
+                      value={baseLayout.whatsappStyle || "pill"}
+                      options={[
+                        { value: "pill", label: "Yazılı + İkon" },
+                        { value: "icon", label: "Sadece İkon" },
+                        { value: "minimal", label: "Minimal Cam" },
+                      ]}
+                      onChange={(v) =>
+                        updateGlobalLayout(
+                          "whatsappStyle",
+                          v as WhatsAppButtonStyle
+                        )
+                      }
+                    />
+                  </>
+                )}
+
+                {/* ===== 6. RENK PALETİ & TEMA ===== */}
                 {section === "colors" && (
                   <>
                     <div className="space-y-2">
                       <label className="text-xs font-semibold text-gray-700 block">
-                        Hazır Lüks Paletler (Tek Tıkla Uygula)
+                        Hazır Lüks Paletler (6 Çeşit)
                       </label>
                       <div className="grid grid-cols-2 gap-2">
                         {COLOR_PRESETS.map((p) => (
@@ -1049,7 +1285,7 @@ export function ThemeEditorPanel({
                   </>
                 )}
 
-                {/* ===== 6. KATEGORİLER & GÖRÜNÜRLÜK ===== */}
+                {/* ===== 7. KATEGORİLER & ARAMA ===== */}
                 {section === "categories" && (
                   <>
                     <div className="space-y-2">
@@ -1099,17 +1335,12 @@ export function ThemeEditorPanel({
                       </div>
                     </div>
 
-                    <div className="pt-2 border-t border-gray-100 space-y-3">
+                    <div className="pt-2 border-t border-gray-100">
                       <ToggleRow
-                        label="Arama & Sıralama Çubuğunu Göster"
-                        checked={layout.showSearchBar}
-                        onChange={(v) => updateLayout("showSearchBar", v)}
-                      />
-                      <ToggleRow
-                        label="Yüzen WhatsApp Butonunu Göster"
-                        checked={layout.showFloatingWhatsApp}
+                        label={`Arama & Sıralama Çubuğu (${DEVICE_LABELS[device]})`}
+                        checked={devShowSearchBar}
                         onChange={(v) =>
-                          updateLayout("showFloatingWhatsApp", v)
+                          updateDeviceSetting("showSearchBar", v)
                         }
                       />
                     </div>
@@ -1120,15 +1351,14 @@ export function ThemeEditorPanel({
           )}
         </div>
 
-        {/* ==================== RIGHT CANVAS: REAL-TIME LIVE PREVIEW ==================== */}
+        {/* ==================== RIGHT CANVAS: REAL SCROLLABLE LIVE INTERACTIVE SITE ==================== */}
         <div
-          className={`lg:col-span-8 bg-[#E9EBEF] p-3 sm:p-5 flex flex-col items-center overflow-y-auto max-h-[780px] ${
+          className={`lg:col-span-8 bg-[#E6E8EC] p-3 sm:p-5 flex flex-col items-center justify-start ${
             mobileView === "editor" ? "hidden lg:flex" : "flex"
           }`}
         >
-          {/* Browser Chrome + Live Interactive Storefront Frame */}
           <div
-            className="w-full rounded-2xl shadow-2xl overflow-hidden border border-black/10 transition-all duration-300 flex flex-col"
+            className="w-full rounded-2xl shadow-2xl overflow-hidden border border-black/15 transition-all duration-300 flex flex-col bg-[#1E1E22]"
             style={{
               maxWidth:
                 device === "mobile"
@@ -1136,323 +1366,82 @@ export function ThemeEditorPanel({
                   : device === "tablet"
                   ? "740px"
                   : "100%",
-              backgroundColor: brandOverride.bg,
-              color: brandOverride.text,
+              height: device === "mobile" ? "740px" : "780px",
             }}
           >
-            {/* Mini Browser Top Bar */}
-            <div className="px-3 py-2 bg-[#1E1E22] text-gray-300 flex items-center justify-between text-[11px]">
+            {/* Browser / Device Frame Top Bar */}
+            <div className="px-3 py-2 bg-[#1B1B1F] text-gray-300 flex items-center justify-between text-[11px] shrink-0 border-b border-white/10">
               <div className="flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-full bg-red-400/80" />
                 <span className="w-2.5 h-2.5 rounded-full bg-amber-400/80" />
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/80" />
               </div>
-              <span className="px-2.5 py-0.5 rounded bg-white/10 text-[10px] font-mono truncate max-w-[220px]">
-                brownie-lake.vercel.app/shop/{selectedBrand}
+              <span className="px-2.5 py-0.5 rounded bg-white/10 text-[10px] font-mono truncate max-w-[240px]">
+                /shop/{selectedBrand} ({DEVICE_LABELS[device]})
               </span>
               <span className="text-[10px] text-emerald-400 font-semibold">
-                ● Canlı
+                ● Canlı &amp; Kaydırılabilir
               </span>
             </div>
 
-            {/* Live Announcement Bar */}
-            {layout.showAnnouncementBar && settings.announcementText && (
-              <div
-                className="px-3 py-1.5 text-center text-[10px] tracking-[0.12em] uppercase font-medium"
-                style={{
-                  backgroundColor: isDark
-                    ? brandOverride.surface
-                    : brandOverride.text,
-                  color: isDark ? brandOverride.accent : brandOverride.bg,
+            {/* REAL Interactive Scrollable Storefront iframe */}
+            <div className="relative flex-1 w-full bg-[#241608]">
+              {!iframeReady && (
+                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-[#241608] text-[#F8F6F2] text-xs">
+                  <Loader2 className="w-5 h-5 animate-spin text-[#C5A059]" />
+                  <span>Canlı site yükleniyor...</span>
+                </div>
+              )}
+              <iframe
+                ref={iframeRef}
+                key={selectedBrand}
+                src={`/shop/${selectedBrand}?preview=1`}
+                title="Canlı Mağaza Önizlemesi"
+                onLoad={() => {
+                  setIframeReady(true);
+                  syncPreviewToIframe();
                 }}
-              >
-                {settings.announcementText}
-              </div>
-            )}
-
-            {/* Live Header Preview */}
-            <div
-              className="px-4 flex items-center justify-between gap-2 border-b"
-              style={{
-                height: `${Math.min(layout.headerHeight, 76)}px`,
-                borderColor: borderCol,
-              }}
-            >
-              <div
-                className="h-9 rounded-lg overflow-hidden p-1 flex items-center justify-center"
-                style={{
-                  width: `${Math.min(layout.logoWidth, 120)}px`,
-                  backgroundColor: brandOverride.bg,
-                  border: `1px solid ${borderCol}`,
-                }}
-              >
-                <img
-                  src={brandOverride.logo}
-                  alt={brandOverride.displayName}
-                  className="h-full w-full object-contain"
-                />
-              </div>
-
-              <div
-                className="px-2.5 py-1 rounded-full text-[10px] font-semibold tracking-wider"
-                style={{
-                  backgroundColor: brandOverride.surface,
-                  border: `1px solid ${borderCol}`,
-                }}
-              >
-                {brandOverride.displayName}
-              </div>
-
-              <div
-                className="px-2.5 py-1.5 rounded-full text-[10px] font-semibold inline-flex items-center gap-1"
-                style={{
-                  backgroundColor: brandOverride.surface,
-                  border: `1px solid ${borderCol}`,
-                }}
-              >
-                <ShoppingBag
-                  className="w-3 h-3"
-                  style={{ color: brandOverride.accent }}
-                />
-                <span>Sepet</span>
-              </div>
-            </div>
-
-            {/* Live Hero Preview */}
-            <div
-              className="relative overflow-hidden border-b px-5"
-              style={{
-                borderColor: borderCol,
-                paddingTop: `${Math.round(layout.heroPaddingY * 0.45)}px`,
-                paddingBottom: `${Math.round(layout.heroPaddingY * 0.45)}px`,
-              }}
-            >
-              <div
-                className="absolute inset-0 bg-cover bg-center opacity-20"
-                style={{ backgroundImage: `url(${brandOverride.heroImage})` }}
+                className="w-full h-full border-0 block"
               />
-              <div className="relative z-10 max-w-lg space-y-2">
-                <span
-                  className="inline-block px-2.5 py-0.5 rounded-full text-[9px] font-semibold uppercase tracking-[0.18em]"
-                  style={{
-                    backgroundColor: brandOverride.surface,
-                    color: brandOverride.accent,
-                    border: `1px solid ${borderCol}`,
-                  }}
-                >
-                  {brandOverride.displayName} Koleksiyonu
-                </span>
-                <h2
-                  className="font-serif font-semibold leading-tight"
-                  style={{
-                    fontSize: `${Math.round(
-                      layout.heroTitleSize * (device === "mobile" ? 0.55 : 0.68)
-                    )}px`,
-                  }}
-                >
-                  {brandOverride.tagline}
-                </h2>
-                <p
-                  className="text-xs leading-relaxed line-clamp-2"
-                  style={{ color: brandOverride.muted }}
-                >
-                  {brandOverride.description}
-                </p>
-              </div>
-            </div>
-
-            {/* Live Showcase Collage Preview */}
-            {(brandOverride.showShowcase ?? true) &&
-              showcaseTiles.length > 0 && (
-                <div className="px-5 pt-5 space-y-2.5">
-                  {brandOverride.showcaseTitle && (
-                    <h3 className="font-serif text-base font-semibold">
-                      {brandOverride.showcaseTitle}
-                    </h3>
-                  )}
-                  <div
-                    className={`grid gap-2.5 ${
-                      device === "mobile" ? "grid-cols-1" : "grid-cols-12"
-                    }`}
-                  >
-                    {showcaseTiles.slice(0, 3).map((tile, idx) => {
-                      const tileSpan =
-                        device === "mobile"
-                          ? "aspect-[16/9]"
-                          : showcaseTiles.length === 1
-                          ? "col-span-12 aspect-[16/7]"
-                          : showcaseTiles.length === 2
-                          ? "col-span-6 aspect-[16/10]"
-                          : idx === 0
-                          ? "col-span-6 row-span-2 min-h-[190px]"
-                          : "col-span-6 min-h-[90px]";
-
-                      return (
-                        <div
-                          key={tile.id}
-                          className={`relative overflow-hidden ${tileSpan}`}
-                          style={{
-                            borderRadius: `${layout.cardBorderRadius}px`,
-                            border: `1px solid ${borderCol}`,
-                          }}
-                        >
-                          <img
-                            src={tile.image}
-                            alt={tile.title}
-                            className="absolute inset-0 w-full h-full object-cover"
-                          />
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
-                          <div className="relative z-10 h-full flex flex-col justify-end p-2.5">
-                            <span
-                              className="text-[8px] uppercase tracking-widest font-semibold"
-                              style={{ color: brandOverride.accent }}
-                            >
-                              {tile.subtitle}
-                            </span>
-                            <span className="font-serif text-xs font-semibold text-white">
-                              {tile.title}
-                            </span>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-            {/* Live Category Pills & Search Preview */}
-            <div className="px-5 pt-5 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                {brandOverride.categories.slice(0, 5).map((cat, idx) => (
-                  <span
-                    key={cat}
-                    className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap"
-                    style={{
-                      borderRadius: `${layout.buttonBorderRadius}px`,
-                      backgroundColor:
-                        idx === 0
-                          ? brandOverride.accent
-                          : brandOverride.surface,
-                      color:
-                        idx === 0
-                          ? isDark
-                            ? "#241608"
-                            : "#F9F2E7"
-                          : brandOverride.text,
-                      border: `1px solid ${borderCol}`,
-                    }}
-                  >
-                    {cat}
-                  </span>
-                ))}
-              </div>
-              {layout.showSearchBar && (
-                <div
-                  className="px-2.5 py-1 text-[10px] inline-flex items-center gap-1.5 opacity-75"
-                  style={{
-                    borderRadius: `${layout.buttonBorderRadius}px`,
-                    backgroundColor: brandOverride.surface,
-                    border: `1px solid ${borderCol}`,
-                  }}
-                >
-                  <Search className="w-3 h-3" />
-                  <span>Ara...</span>
-                </div>
-              )}
-            </div>
-
-            {/* Live Product Grid Preview (REAL products!) */}
-            <div
-              className="p-5 grid"
-              style={{
-                gap: `${Math.round(layout.cardGap * 0.7)}px`,
-                gridTemplateColumns:
-                  device === "mobile"
-                    ? `repeat(${layout.gridColumnsMobile}, minmax(0, 1fr))`
-                    : device === "tablet"
-                    ? "repeat(2, minmax(0, 1fr))"
-                    : `repeat(${layout.gridColumnsDesktop}, minmax(0, 1fr))`,
-              }}
-            >
-              {previewProducts.map((p) => {
-                const eff =
-                  p.discountPrice && p.discountPrice < p.price
-                    ? p.discountPrice
-                    : p.price;
-                return (
-                  <div key={p.id} className="flex flex-col h-full">
-                    <div
-                      className={`relative ${aspectClass} w-full overflow-hidden`}
-                      style={{
-                        borderRadius: `${layout.cardBorderRadius}px`,
-                        backgroundColor: brandOverride.surface,
-                        border: `1px solid ${borderCol}`,
-                      }}
-                    >
-                      <img
-                        src={p.images[0]}
-                        alt={p.title}
-                        className="w-full h-full object-cover"
-                      />
-                      {layout.showStockBadges && p.featured && (
-                        <span
-                          className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[8px] font-bold uppercase"
-                          style={{
-                            backgroundColor: brandOverride.accent,
-                            color: isDark ? "#241608" : "#F9F2E7",
-                          }}
-                        >
-                          Öne Çıkan
-                        </span>
-                      )}
-                    </div>
-                    <div className="pt-2 flex flex-col flex-1 justify-between">
-                      <div>
-                        <p
-                          className="text-[9px] uppercase tracking-wider font-semibold truncate"
-                          style={{ color: brandOverride.accent }}
-                        >
-                          {p.category}
-                        </p>
-                        <p
-                          className="font-serif font-medium line-clamp-2 leading-snug"
-                          style={{
-                            fontSize: `${Math.max(11, Math.round(layout.cardTitleSize * 0.78))}px`,
-                            minHeight: "2.4em",
-                          }}
-                        >
-                          {p.title}
-                        </p>
-                      </div>
-                      <div className="pt-1.5 space-y-1.5">
-                        <p
-                          className="font-semibold"
-                          style={{
-                            fontSize: `${Math.max(11, Math.round(layout.cardPriceSize * 0.85))}px`,
-                          }}
-                        >
-                          {formatPrice(eff)}
-                        </p>
-                        {layout.showQuickAddButton && (
-                          <div
-                            className="w-full py-1.5 text-center text-[9px] font-semibold uppercase tracking-wider"
-                            style={{
-                              borderRadius: `${Math.min(layout.buttonBorderRadius, 12)}px`,
-                              backgroundColor: brandOverride.accent,
-                              color: isDark ? "#241608" : "#F9F2E7",
-                            }}
-                          >
-                            Sepete Ekle
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
             </div>
           </div>
         </div>
+      </div>
+    </div>
+  );
+}
+
+function OptionGrid({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: { value: string; label: string }[];
+  onChange: (v: string) => void;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <label className="text-xs font-semibold text-gray-700 block">
+        {label}
+      </label>
+      <div className="grid grid-cols-2 gap-1.5">
+        {options.map((opt) => (
+          <button
+            key={opt.value}
+            type="button"
+            onClick={() => onChange(opt.value)}
+            className={`py-2 px-2.5 rounded-lg text-xs font-semibold border transition-all ${
+              value === opt.value
+                ? "bg-indigo-600 text-white border-indigo-600 shadow-sm"
+                : "bg-white text-gray-700 border-gray-200 hover:border-gray-300"
+            }`}
+          >
+            {opt.label}
+          </button>
+        ))}
       </div>
     </div>
   );

@@ -115,18 +115,22 @@ export function StorefrontView({ brand }: StorefrontViewProps) {
           className="relative overflow-hidden border-b"
           style={{ borderColor: theme.border }}
         >
-          <div
-            className="absolute inset-0 bg-cover bg-center opacity-15"
-            style={{ backgroundImage: `url(${theme.heroImage})` }}
-          />
-          <div
-            className="absolute inset-0"
-            style={{
-              background: theme.isDark
-                ? "linear-gradient(135deg, rgba(36,22,8,0.94) 0%, rgba(47,30,14,0.78) 100%)"
-                : "linear-gradient(135deg, rgba(249,242,231,0.95) 0%, rgba(241,230,214,0.82) 100%)",
-            }}
-          />
+          {(layout.heroStyle || "editorial") !== "minimal" && (
+            <>
+              <div
+                className="absolute inset-0 bg-cover bg-center opacity-15"
+                style={{ backgroundImage: `url(${theme.heroImage})` }}
+              />
+              <div
+                className="absolute inset-0"
+                style={{
+                  background: theme.isDark
+                    ? "linear-gradient(135deg, rgba(36,22,8,0.94) 0%, rgba(47,30,14,0.78) 100%)"
+                    : "linear-gradient(135deg, rgba(249,242,231,0.95) 0%, rgba(241,230,214,0.82) 100%)",
+                }}
+              />
+            </>
+          )}
 
           <div
             className="relative z-10 mx-auto px-4 sm:px-6 lg:px-8"
@@ -141,7 +145,11 @@ export function StorefrontView({ brand }: StorefrontViewProps) {
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5 }}
-              className="max-w-2xl space-y-4"
+              className={`max-w-2xl space-y-4 ${
+                layout.heroStyle === "centered"
+                  ? "mx-auto text-center flex flex-col items-center"
+                  : ""
+              }`}
             >
               <span
                 className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-semibold uppercase tracking-[0.22em]"

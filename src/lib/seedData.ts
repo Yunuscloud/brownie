@@ -28,10 +28,22 @@ export const DEFAULT_LAYOUT_SETTINGS: SiteLayoutSettings = {
   showQuickAddButton: true,
   showStockBadges: true,
   showFloatingWhatsApp: true,
+  cardHoverAnimation: "zoom",
+  buttonHoverAnimation: "shine",
+  cardStyle: "clean",
+  heroStyle: "editorial",
+  headerStyle: "glass",
+  whatsappPosition: "bottom-right",
+  whatsappStyle: "pill",
 };
 
 export const DEFAULT_THEME_SETTINGS: SiteThemeSettings = {
   layout: DEFAULT_LAYOUT_SETTINGS,
+  deviceOverrides: {
+    desktop: {},
+    tablet: {},
+    mobile: {},
+  },
   brands: {
     brownie: {
       displayName: BRANDS.brownie.displayName,

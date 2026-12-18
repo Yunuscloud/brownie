@@ -92,6 +92,11 @@ function mergeStoreSettings(partial?: Partial<StoreSettings>): StoreSettings {
     theme: {
       layout: mergedLayout,
       brands: mergedBrands,
+      deviceOverrides: {
+        desktop: { ...(partial?.theme?.deviceOverrides?.desktop || {}) },
+        tablet: { ...(partial?.theme?.deviceOverrides?.tablet || {}) },
+        mobile: { ...(partial?.theme?.deviceOverrides?.mobile || {}) },
+      },
     },
   };
 }

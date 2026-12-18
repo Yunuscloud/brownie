@@ -63,19 +63,57 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
     setTimeout(() => setJustAdded(false), 1600);
   };
 
+  const hoverAnim = layout.cardHoverAnimation || "zoom";
+  const btnAnim = layout.buttonHoverAnimation || "shine";
+  const cardStyle = layout.cardStyle || "clean";
+
+  const cardHoverClass =
+    hoverAnim === "lift"
+      ? "hover:-translate-y-2 hover:shadow-2xl"
+      : hoverAnim === "glow"
+      ? "hover:ring-2 hover:ring-[#C5A059]/60 hover:shadow-[0_0_28px_rgba(197,160,89,0.28)]"
+      : hoverAnim === "tilt"
+      ? "hover:-translate-y-1 hover:rotate-[0.6deg] hover:shadow-xl"
+      : "";
+
+  const imgHoverClass =
+    hoverAnim === "minimal"
+      ? ""
+      : hoverAnim === "zoom"
+      ? "group-hover:scale-108"
+      : "group-hover:scale-104";
+
+  const btnHoverClass =
+    btnAnim === "scale"
+      ? "hover:scale-[1.03]"
+      : btnAnim === "lift"
+      ? "hover:-translate-y-0.5 hover:shadow-lg"
+      : btnAnim === "invert"
+      ? "hover:opacity-90"
+      : "hover:brightness-110";
+
+  const hasCardFrame =
+    cardStyle === "bordered" || cardStyle === "elevated" || layout.cardPadding > 0;
+  const effectiveCardPadding =
+    layout.cardPadding > 0 ? layout.cardPadding : hasCardFrame ? 10 : 0;
+
   return (
     <motion.article
       initial={{ opacity: 0, y: 18 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45, delay: Math.min(index * 0.06, 0.3) }}
-      className="group flex flex-col h-full"
+      className={`group flex flex-col h-full transition-all duration-300 ${cardHoverClass}`}
       style={{
-        padding: layout.cardPadding > 0 ? `${layout.cardPadding}px` : undefined,
-        backgroundColor: layout.cardPadding > 0 ? theme.surface : undefined,
-        borderRadius:
-          layout.cardPadding > 0 ? `${layout.cardBorderRadius}px` : undefined,
-        border:
-          layout.cardPadding > 0 ? `1px solid ${theme.border}` : undefined,
+        padding: effectiveCardPadding > 0 ? `${effectiveCardPadding}px` : undefined,
+        backgroundColor: hasCardFrame ? theme.surface : undefined,
+        borderRadius: hasCardFrame ? `${layout.cardBorderRadius}px` : undefined,
+        border: hasCardFrame ? `1px solid ${theme.border}` : undefined,
+        boxShadow:
+          cardStyle === "elevated"
+            ? theme.isDark
+              ? "0 14px 36px rgba(0,0,0,0.45)"
+              : "0 14px 34px rgba(92,58,33,0.12)"
+            : undefined,
       }}
     >
       <Link
@@ -97,7 +135,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
           className={`absolute inset-0 w-full h-full object-cover transition-all duration-700 ease-out ${
             showSecondImage && secondaryImage !== primaryImage
               ? "opacity-0 scale-105"
-              : "opacity-100 group-hover:scale-105"
+              : `opacity-100 ${imgHoverClass}`
           }`}
         />
 
@@ -260,7 +298,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
               type="button"
               disabled={outOfStock}
               onClick={handleQuickAdd}
-              className="w-full py-2.5 px-3 text-[11px] sm:text-xs font-semibold uppercase tracking-[0.12em] flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed hover:brightness-110"
+              className={`w-full py-2.5 px-3 text-[11px] sm:text-xs font-semibold uppercase tracking-[0.12em] flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed ${btnHoverClass}`}
               style={{
                 borderRadius: `${Math.min(layout.buttonBorderRadius, 14)}px`,
                 backgroundColor: outOfStock

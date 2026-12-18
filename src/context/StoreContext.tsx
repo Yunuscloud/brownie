@@ -11,6 +11,7 @@ import React, {
 import {
   BrandId,
   CartItem,
+  DeviceKind,
   DiscountCoupon,
   Product,
   SiteLayoutSettings,
@@ -45,6 +46,7 @@ interface StoreContextValue {
   refreshProducts: () => Promise<void>;
   settings: StoreSettings;
   refreshSettings: () => Promise<void>;
+  activeDevice: DeviceKind;
   coupons: DiscountCoupon[];
   refreshCoupons: () => Promise<void>;
   appliedCoupon: DiscountCoupon | null;
@@ -98,6 +100,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [products, setProducts] = useState<Product[]>(SEED_PRODUCTS);
   const [loadingProducts, setLoadingProducts] = useState<boolean>(true);
   const [settings, setSettings] = useState<StoreSettings>(DEFAULT_SETTINGS);
+  const [previewDraftSettings, setPreviewDraftSettings] =
+    useState<StoreSettings | null>(null);
+  const [previewDeviceOverride, setPreviewDeviceOverride] =
+    useState<DeviceKind | null>(null);
+  const [viewportDevice, setViewportDevice] = useState<DeviceKind>("desktop");
   const [coupons, setCoupons] = useState<DiscountCoupon[]>(DEFAULT_COUPONS);
   const [appliedCouponCode, setAppliedCouponCode] = useState<string | null>(null);
   const [favorites, setFavorites] = useState<string[]>([]);
@@ -373,18 +380,112 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const cartTotal = discountedSubtotal + shippingCost;
 
-  const layout = useMemo<SiteLayoutSettings>(
-    () => ({
+  // Track real viewport device (mobile / tablet / desktop) + Live Studio iframe postMessage bridge
+  useEffect(() => {
+    const computeDevice = () => {
+      const w = window.innerWidth;
+      if (w < 640) setViewportDevice("mobile");
+      else if (w < 1024) setViewportDevice("tablet");
+      else setViewportDevice("desktop");
+    };
+    computeDevice();
+    window.addEventListener("resize", computeDevice);
+
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      const data = event.data;
+      if (data && data.type === "BROWNIE_PREVIEW_SYNC" && data.settings) {
+        setPreviewDraftSettings(data.settings as StoreSettings);
+        if (
+          data.previewDevice === "desktop" ||
+          data.previewDevice === "tablet" ||
+          data.previewDevice === "mobile"
+        ) {
+          setPreviewDeviceOverride(data.previewDevice);
+        }
+      }
+    };
+    window.addEventListener("message", onMessage);
+
+    // Notify parent Theme Studio if loaded inside preview iframe
+    if (
+      window.parent &&
+      window.parent !== window &&
+      window.location.search.includes("preview=1")
+    ) {
+      window.parent.postMessage(
+        { type: "BROWNIE_PREVIEW_READY" },
+        window.location.origin
+      );
+    }
+
+    return () => {
+      window.removeEventListener("resize", computeDevice);
+      window.removeEventListener("message", onMessage);
+    };
+  }, []);
+
+  const activeDevice: DeviceKind = previewDeviceOverride || viewportDevice;
+  const rawSettings: StoreSettings = previewDraftSettings || settings;
+  const deviceOverride = rawSettings.theme?.deviceOverrides?.[activeDevice];
+
+  const effectiveSettings = useMemo<StoreSettings>(() => {
+    if (!deviceOverride) return rawSettings;
+    return {
+      ...rawSettings,
+      announcementText:
+        deviceOverride.announcementText !== undefined
+          ? deviceOverride.announcementText
+          : rawSettings.announcementText,
+    };
+  }, [rawSettings, deviceOverride]);
+
+  const layout = useMemo<SiteLayoutSettings>(() => {
+    const base: SiteLayoutSettings = {
       ...DEFAULT_LAYOUT_SETTINGS,
-      ...(settings.theme?.layout || {}),
-    }),
-    [settings.theme?.layout]
-  );
+      ...(rawSettings.theme?.layout || {}),
+    };
+    if (!deviceOverride) return base;
+    return {
+      ...base,
+      showAnnouncementBar:
+        deviceOverride.showAnnouncementBar ?? base.showAnnouncementBar,
+      headerHeight: deviceOverride.headerHeight ?? base.headerHeight,
+      logoWidth: deviceOverride.logoWidth ?? base.logoWidth,
+      heroTitleSize: deviceOverride.heroTitleSize ?? base.heroTitleSize,
+      heroPaddingY: deviceOverride.heroPaddingY ?? base.heroPaddingY,
+      gridColumnsDesktop:
+        activeDevice === "desktop" &&
+        deviceOverride.gridColumns &&
+        deviceOverride.gridColumns >= 2
+          ? (deviceOverride.gridColumns as 2 | 3 | 4)
+          : base.gridColumnsDesktop,
+      gridColumnsMobile:
+        activeDevice === "mobile" &&
+        deviceOverride.gridColumns &&
+        deviceOverride.gridColumns <= 2
+          ? (deviceOverride.gridColumns as 1 | 2)
+          : base.gridColumnsMobile,
+      cardGap: deviceOverride.cardGap ?? base.cardGap,
+      cardBorderRadius:
+        deviceOverride.cardBorderRadius ?? base.cardBorderRadius,
+      cardTitleSize: deviceOverride.cardTitleSize ?? base.cardTitleSize,
+      cardPriceSize: deviceOverride.cardPriceSize ?? base.cardPriceSize,
+      showSearchBar: deviceOverride.showSearchBar ?? base.showSearchBar,
+      showQuickAddButton:
+        deviceOverride.showQuickAddButton ?? base.showQuickAddButton,
+      showStockBadges: deviceOverride.showStockBadges ?? base.showStockBadges,
+      showFloatingWhatsApp:
+        deviceOverride.showFloatingWhatsApp ?? base.showFloatingWhatsApp,
+      whatsappPosition:
+        deviceOverride.whatsappPosition ?? base.whatsappPosition,
+    };
+  }, [rawSettings.theme?.layout, deviceOverride, activeDevice]);
 
   const getBrandTheme = useCallback(
     (brand: BrandId): BrandConfig => {
       const base = BRANDS[brand];
-      const override = settings.theme?.brands?.[brand];
+      const override = rawSettings.theme?.brands?.[brand];
       if (!override) return base;
       const bg = override.bg || base.bg;
       const accent = override.accent || base.accent;
@@ -420,7 +521,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         showcaseTiles: override.showcaseTiles || [],
       };
     },
-    [settings.theme?.brands]
+    [rawSettings.theme?.brands]
   );
 
   const value = useMemo(
@@ -430,8 +531,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       products,
       loadingProducts,
       refreshProducts,
-      settings,
+      settings: effectiveSettings,
       refreshSettings,
+      activeDevice,
       coupons,
       refreshCoupons,
       appliedCoupon,
@@ -460,8 +562,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       products,
       loadingProducts,
       refreshProducts,
-      settings,
+      effectiveSettings,
       refreshSettings,
+      activeDevice,
       coupons,
       refreshCoupons,
       appliedCoupon,
