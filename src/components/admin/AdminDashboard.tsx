@@ -126,6 +126,10 @@ export function AdminDashboard() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [channelFilter, setChannelFilter] = useState<"all" | BrandId>("all");
+  const [dateRange, setDateRange] = useState<
+    "daily" | "weekly" | "this_month" | "last_30_days" | "yearly"
+  >("weekly");
+  const [hoveredPointIdx, setHoveredPointIdx] = useState<number | null>(null);
 
   // Data
   const [products, setProducts] = useState<Product[]>([]);
@@ -532,71 +536,169 @@ export function AdminDashboard() {
     [pendingApprovalOrders]
   );
 
+  // Timeframe window boundaries
+  const dateRangeStart = useMemo(() => {
+    const now = new Date();
+    const start = new Date(now);
+    if (dateRange === "daily") {
+      start.setHours(0, 0, 0, 0);
+    } else if (dateRange === "weekly") {
+      start.setDate(now.getDate() - 6);
+      start.setHours(0, 0, 0, 0);
+    } else if (dateRange === "this_month") {
+      start.setDate(1);
+      start.setHours(0, 0, 0, 0);
+    } else if (dateRange === "last_30_days") {
+      start.setDate(now.getDate() - 29);
+      start.setHours(0, 0, 0, 0);
+    } else {
+      start.setMonth(now.getMonth() - 11, 1);
+      start.setHours(0, 0, 0, 0);
+    }
+    return start;
+  }, [dateRange]);
+
+  const paidOrdersInRange = useMemo(
+    () =>
+      paidOrders.filter((o) => {
+        const dt = new Date(o.createdAt);
+        return !Number.isNaN(dt.getTime()) && dt >= dateRangeStart;
+      }),
+    [paidOrders, dateRangeStart]
+  );
+
   const totalRevenue = useMemo(
-    () => paidOrders.reduce((acc, o) => acc + o.total, 0),
-    [paidOrders]
+    () => paidOrdersInRange.reduce((acc, o) => acc + o.total, 0),
+    [paidOrdersInRange]
   );
 
   const brownieRevenue = useMemo(
     () =>
-      orders
-        .filter(
-          (o) => o.paymentStatus === "paid" && o.orderStatus !== "cancelled"
-        )
-        .reduce(
-          (acc, o) =>
-            acc +
-            o.items
-              .filter((i) => i.brand === "brownie")
-              .reduce((s, i) => s + i.price * i.quantity, 0),
-          0
-        ),
-    [orders]
+      paidOrdersInRange.reduce(
+        (acc, o) =>
+          acc +
+          o.items
+            .filter((i) => i.brand === "brownie")
+            .reduce((s, i) => s + i.price * i.quantity, 0),
+        0
+      ),
+    [paidOrdersInRange]
   );
 
   const brownieBagRevenue = useMemo(
     () =>
-      orders
-        .filter(
-          (o) => o.paymentStatus === "paid" && o.orderStatus !== "cancelled"
-        )
-        .reduce(
-          (acc, o) =>
-            acc +
-            o.items
-              .filter((i) => i.brand === "brownie-bag")
-              .reduce((s, i) => s + i.price * i.quantity, 0),
-          0
-        ),
-    [orders]
+      paidOrdersInRange.reduce(
+        (acc, o) =>
+          acc +
+          o.items
+            .filter((i) => i.brand === "brownie-bag")
+            .reduce((s, i) => s + i.price * i.quantity, 0),
+        0
+      ),
+    [paidOrdersInRange]
   );
 
-  // Real 7-Day Daily Sales Series (0 paid orders => strictly 0 TL flat chart!)
+  // Real Data-Driven Interactive Line Chart Series (Daily / Weekly / This Month / Last 30 Days / Yearly)
   const chartSeries = useMemo(() => {
-    const days: { key: string; label: string; amount: number; count: number }[] =
-      [];
+    const points: {
+      key: string;
+      shortLabel: string;
+      fullDate: string;
+      amount: number;
+      count: number;
+    }[] = [];
     const now = new Date();
-    for (let i = 6; i >= 0; i--) {
-      const d = new Date(now);
-      d.setDate(now.getDate() - i);
-      const key = d.toISOString().slice(0, 10);
-      const label =
-        i === 0
-          ? "Bugün"
-          : d.toLocaleDateString("tr-TR", { day: "2-digit", month: "short" });
-      days.push({ key, label, amount: 0, count: 0 });
-    }
-    paidOrders.forEach((o) => {
-      const dayKey = (o.createdAt || "").slice(0, 10);
-      const target = days.find((d) => d.key === dayKey);
-      if (target) {
-        target.amount += o.total;
-        target.count += 1;
+
+    if (dateRange === "daily") {
+      const todayLabel = now.toLocaleDateString("tr-TR", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      });
+      const slots = [0, 3, 6, 9, 12, 15, 18, 21];
+      slots.forEach((h) => {
+        const endH = h + 3;
+        const pad = (n: number) => String(n).padStart(2, "0");
+        points.push({
+          key: `h-${h}`,
+          shortLabel: `${pad(h)}:00`,
+          fullDate: `${todayLabel} • ${pad(h)}:00–${pad(endH === 24 ? 23 : endH)}:${endH === 24 ? "59" : "00"}`,
+          amount: 0,
+          count: 0,
+        });
+      });
+      paidOrdersInRange.forEach((o) => {
+        const dt = new Date(o.createdAt);
+        const slotIdx = Math.min(Math.floor(dt.getHours() / 3), 7);
+        points[slotIdx].amount += o.total;
+        points[slotIdx].count += 1;
+      });
+    } else if (dateRange === "yearly") {
+      for (let i = 11; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+        points.push({
+          key,
+          shortLabel: d.toLocaleDateString("tr-TR", { month: "short" }),
+          fullDate: d.toLocaleDateString("tr-TR", {
+            month: "long",
+            year: "numeric",
+          }),
+          amount: 0,
+          count: 0,
+        });
       }
-    });
-    const maxAmount = Math.max(...days.map((d) => d.amount), 0);
-    return { days, maxAmount };
-  }, [paidOrders]);
+      paidOrdersInRange.forEach((o) => {
+        const dt = new Date(o.createdAt);
+        const key = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}`;
+        const target = points.find((p) => p.key === key);
+        if (target) {
+          target.amount += o.total;
+          target.count += 1;
+        }
+      });
+    } else {
+      const totalDays =
+        dateRange === "weekly"
+          ? 7
+          : dateRange === "this_month"
+          ? now.getDate()
+          : 30;
+      for (let i = totalDays - 1; i >= 0; i--) {
+        const d = new Date(now);
+        d.setDate(now.getDate() - i);
+        const key = d.toISOString().slice(0, 10);
+        points.push({
+          key,
+          shortLabel:
+            i === 0
+              ? "Bugün"
+              : d.toLocaleDateString("tr-TR", {
+                  day: "2-digit",
+                  month: "short",
+                }),
+          fullDate: d.toLocaleDateString("tr-TR", {
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+          }),
+          amount: 0,
+          count: 0,
+        });
+      }
+      paidOrdersInRange.forEach((o) => {
+        const key = (o.createdAt || "").slice(0, 10);
+        const target = points.find((p) => p.key === key);
+        if (target) {
+          target.amount += o.total;
+          target.count += 1;
+        }
+      });
+    }
+
+    const maxAmount = Math.max(...points.map((p) => p.amount), 0);
+    return { points, maxAmount };
+  }, [paidOrdersInRange, dateRange]);
 
   const lowStockProducts = useMemo(
     () => products.filter((p) => p.active && p.stock <= 5).slice(0, 5),
@@ -614,8 +716,8 @@ export function AdminDashboard() {
   );
 
   const avgOrderValue =
-    paidOrders.length > 0
-      ? Math.round(totalRevenue / paidOrders.length)
+    paidOrdersInRange.length > 0
+      ? Math.round(totalRevenue / paidOrdersInRange.length)
       : 0;
 
   const filteredProducts = useMemo(() => {
@@ -1005,17 +1107,21 @@ export function AdminDashboard() {
             <div className="space-y-5">
               {/* Real KPI + Real 7-Day Sales Chart Card */}
               <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
-                {/* KPI Strip — Strictly Paid Revenue vs Pending Approvals */}
+                {/* KPI Strip — Reconciled with Selected Timeframe */}
                 <div className="grid grid-cols-2 lg:grid-cols-5 border-b border-gray-200">
                   <KpiBox
                     title="Onaylı Toplam Satış"
                     value={formatPrice(totalRevenue)}
-                    badge={paidOrders.length > 0 ? `${paidOrders.length} ödenen` : "₺0"}
+                    badge={
+                      paidOrdersInRange.length > 0
+                        ? `${paidOrdersInRange.length} ödenen`
+                        : "₺0"
+                    }
                     active
                   />
                   <KpiBox
                     title="Onaylı Sipariş"
-                    value={String(paidOrders.length)}
+                    value={String(paidOrdersInRange.length)}
                     badge="PayTR & Onaylı"
                   />
                   <KpiBox
@@ -1026,7 +1132,7 @@ export function AdminDashboard() {
                   <KpiBox
                     title="Ortalama Sepet"
                     value={formatPrice(avgOrderValue)}
-                    badge="Onaylı başı"
+                    badge="Sipariş başı"
                   />
                   <KpiBox
                     title="Aktif Ürün & Stok"
@@ -1035,69 +1141,268 @@ export function AdminDashboard() {
                   />
                 </div>
 
-                {/* REAL 7-Day Data-Driven Sales Chart (0 paid orders => flat ₺0!) */}
+                {/* REAL Interactive Line/Area Sales Chart with Hover Date Tooltip & Timeframe Selector */}
                 <div className="p-5 sm:p-6">
-                  <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
                     <div>
                       <h3 className="text-sm font-semibold text-gray-900">
-                        Son 7 Gün Onaylı Satış Grafiği
+                        Onaylı Satış Grafiği
                       </h3>
                       <p className="text-xs text-gray-500">
-                        PayTR ile ödenen ve onayladığınız IBAN / WhatsApp siparişleri anında grafiğe işlenir.
+                        Tarih ve tutar detayını görmek için grafiğin üzerinde gezinin.
                       </p>
                     </div>
-                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#8A6228] bg-[#FAF6F0] border border-[#EAE3D7] px-3 py-1 rounded-full">
-                      <TrendingUp className="w-3.5 h-3.5" />
-                      <span>Toplam: {formatPrice(totalRevenue)}</span>
-                    </span>
+
+                    {/* Timeframe Switcher Box (Günlük / Haftalık / Bu Ay / Son 1 Ay / Yıllık) */}
+                    <div className="flex flex-wrap items-center gap-1 p-1 rounded-lg bg-[#F5EFE6] border border-[#E7E0D6]">
+                      {(
+                        [
+                          { id: "daily", label: "Günlük" },
+                          { id: "weekly", label: "Haftalık" },
+                          { id: "this_month", label: "Bu Ay" },
+                          { id: "last_30_days", label: "Son 1 Ay" },
+                          { id: "yearly", label: "Yıllık" },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => {
+                            setDateRange(opt.id);
+                            setHoveredPointIdx(null);
+                          }}
+                          className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all ${
+                            dateRange === opt.id
+                              ? "bg-[#241608] text-[#F8F6F2] shadow-sm"
+                              : "text-[#5C4938] hover:text-[#241608]"
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
 
-                  {chartSeries.maxAmount === 0 ? (
-                    <div className="h-52 rounded-xl border border-dashed border-gray-200 bg-[#FAF9F7] flex flex-col items-center justify-center text-center px-4 space-y-2">
-                      <p className="text-sm font-semibold text-gray-700">
-                        Henüz onaylanmış satış yok (₺0)
-                      </p>
-                      <p className="text-xs text-gray-500 max-w-md">
-                        PayTR ile ödenen veya IBAN / WhatsApp onayı verdiğiniz gerçek satışlar burada günlük olarak görüntülenir.
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="h-56 flex items-end justify-between gap-2 sm:gap-4 pt-6 pb-2 px-1 sm:px-3 border-b border-gray-100">
-                      {chartSeries.days.map((day) => {
-                        const pct =
-                          chartSeries.maxAmount > 0
-                            ? Math.round((day.amount / chartSeries.maxAmount) * 100)
-                            : 0;
-                        return (
+                  {/* Interactive Smooth Line & Area SVG Chart */}
+                  {(() => {
+                    const pts = chartSeries.points;
+                    const W = 800;
+                    const H = 200;
+                    const padL = 12;
+                    const padR = 12;
+                    const padT = 18;
+                    const padB = 16;
+                    const plotW = W - padL - padR;
+                    const plotH = H - padT - padB;
+                    const maxVal = chartSeries.maxAmount;
+
+                    const coords = pts.map((p, idx) => {
+                      const x =
+                        pts.length <= 1
+                          ? padL + plotW / 2
+                          : padL + (idx / (pts.length - 1)) * plotW;
+                      const y =
+                        maxVal === 0
+                          ? padT + plotH
+                          : padT + plotH - (p.amount / maxVal) * plotH;
+                      return { ...p, x, y };
+                    });
+
+                    // Build smooth cubic curve path (classic rising/falling line!)
+                    let linePath = "";
+                    coords.forEach((c, idx) => {
+                      if (idx === 0) {
+                        linePath = `M ${c.x.toFixed(1)} ${c.y.toFixed(1)}`;
+                      } else {
+                        const prev = coords[idx - 1];
+                        const cx = ((prev.x + c.x) / 2).toFixed(1);
+                        linePath += ` C ${cx} ${prev.y.toFixed(1)}, ${cx} ${c.y.toFixed(1)}, ${c.x.toFixed(1)} ${c.y.toFixed(1)}`;
+                      }
+                    });
+                    const areaPath =
+                      coords.length > 0
+                        ? `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${(padT + plotH).toFixed(1)} L ${coords[0].x.toFixed(1)} ${(padT + plotH).toFixed(1)} Z`
+                        : "";
+
+                    const activePt =
+                      hoveredPointIdx !== null ? coords[hoveredPointIdx] : null;
+
+                    // Pick clean evenly spaced X-axis labels (max 7 so mobile & desktop stay clean)
+                    const labelStep = Math.max(1, Math.ceil(coords.length / 7));
+
+                    return (
+                      <div className="relative">
+                        {/* Floating Hover Tooltip */}
+                        {activePt && (
                           <div
-                            key={day.key}
-                            className="flex-1 flex flex-col items-center justify-end h-full gap-1.5 group"
+                            className="pointer-events-none absolute -top-2 z-20 px-3 py-2 rounded-lg bg-[#241608] text-[#F8F6F2] shadow-xl border border-[#C5A059]/40 text-xs whitespace-nowrap transition-all duration-100"
+                            style={{
+                              left: `${Math.min(
+                                Math.max((activePt.x / W) * 100, 12),
+                                84
+                              )}%`,
+                              transform: "translateX(-50%)",
+                            }}
                           >
-                            <span className="text-[10px] sm:text-[11px] font-semibold text-gray-700">
-                              {day.amount > 0 ? formatPrice(day.amount) : "₺0"}
-                            </span>
-                            <div className="w-full max-w-[54px] h-36 bg-gray-100 rounded-t-lg flex items-end overflow-hidden">
-                              <div
-                                className="w-full rounded-t-lg transition-all duration-500"
-                                style={{
-                                  height: `${day.amount > 0 ? Math.max(pct, 8) : 0}%`,
-                                  backgroundColor:
-                                    day.amount > 0 ? "#241608" : "transparent",
-                                  borderTop:
-                                    day.amount > 0
-                                      ? "3px solid #C5A059"
-                                      : "none",
-                                }}
-                              />
-                            </div>
-                            <span className="text-[10px] sm:text-[11px] text-gray-500 font-medium">
-                              {day.label}
-                            </span>
+                            <p className="text-[10px] text-[#C5A059] font-medium">
+                              {activePt.fullDate}
+                            </p>
+                            <p className="font-bold text-sm mt-0.5">
+                              {formatPrice(activePt.amount)}{" "}
+                              <span className="text-[11px] font-normal text-[#D6C7B5]">
+                                ({activePt.count} sipariş)
+                              </span>
+                            </p>
                           </div>
-                        );
-                      })}
-                    </div>
-                  )}
+                        )}
+
+                        <div
+                          className="w-full h-56 relative select-none"
+                          onMouseLeave={() => setHoveredPointIdx(null)}
+                        >
+                          <svg
+                            viewBox={`0 0 ${W} ${H}`}
+                            className="w-full h-full overflow-visible"
+                            preserveAspectRatio="none"
+                          >
+                            <defs>
+                              <linearGradient
+                                id="brownieSalesArea"
+                                x1="0"
+                                y1="0"
+                                x2="0"
+                                y2="1"
+                              >
+                                <stop
+                                  offset="0%"
+                                  stopColor="#C5A059"
+                                  stopOpacity="0.28"
+                                />
+                                <stop
+                                  offset="100%"
+                                  stopColor="#C5A059"
+                                  stopOpacity="0"
+                                />
+                              </linearGradient>
+                            </defs>
+
+                            {/* Subtle Horizontal Gridlines */}
+                            {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
+                              const gy = padT + plotH * ratio;
+                              return (
+                                <line
+                                  key={ratio}
+                                  x1={padL}
+                                  y1={gy}
+                                  x2={W - padR}
+                                  y2={gy}
+                                  stroke={ratio === 1 ? "#D6CEC2" : "#F1EDE6"}
+                                  strokeWidth={ratio === 1 ? "1.5" : "1"}
+                                />
+                              );
+                            })}
+
+                            {/* Area Fill & Smooth Line */}
+                            {areaPath && (
+                              <path d={areaPath} fill="url(#brownieSalesArea)" />
+                            )}
+                            {linePath && (
+                              <path
+                                d={linePath}
+                                fill="none"
+                                stroke="#241608"
+                                strokeWidth="2.5"
+                                strokeLinecap="round"
+                              />
+                            )}
+
+                            {/* Active Hover Vertical Hairline + Dot */}
+                            {activePt && (
+                              <>
+                                <line
+                                  x1={activePt.x}
+                                  y1={padT}
+                                  x2={activePt.x}
+                                  y2={padT + plotH}
+                                  stroke="#C5A059"
+                                  strokeWidth="1.2"
+                                  strokeDasharray="3 3"
+                                />
+                                <circle
+                                  cx={activePt.x}
+                                  cy={activePt.y}
+                                  r="5.5"
+                                  fill="#241608"
+                                  stroke="#C5A059"
+                                  strokeWidth="2.5"
+                                />
+                              </>
+                            )}
+
+                            {/* Static Data Dots for Non-Zero Values */}
+                            {coords.map((c, idx) =>
+                              c.amount > 0 && idx !== hoveredPointIdx ? (
+                                <circle
+                                  key={c.key}
+                                  cx={c.x}
+                                  cy={c.y}
+                                  r="3.2"
+                                  fill="#C5A059"
+                                  stroke="#241608"
+                                  strokeWidth="1.5"
+                                />
+                              ) : null
+                            )}
+
+                            {/* Invisible Wide Hover Hit Columns for Effortless Mouse Tracking */}
+                            {coords.map((c, idx) => {
+                              const colW = plotW / Math.max(coords.length, 1);
+                              return (
+                                <rect
+                                  key={`hit-${c.key}`}
+                                  x={Math.max(0, c.x - colW / 2)}
+                                  y={0}
+                                  width={colW}
+                                  height={H}
+                                  fill="transparent"
+                                  className="cursor-crosshair"
+                                  onMouseEnter={() => setHoveredPointIdx(idx)}
+                                  onClick={() => setHoveredPointIdx(idx)}
+                                />
+                              );
+                            })}
+                          </svg>
+
+                          {/* Subtle Empty State Hint Centered When ₺0 */}
+                          {maxVal === 0 && (
+                            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                              <span className="px-3.5 py-1.5 rounded-full bg-[#FAF6F0]/90 border border-[#EAE3D7] text-xs text-[#6B5744]">
+                                Bu dönemde henüz onaylı satış yok (₺0)
+                              </span>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* X-Axis Labels */}
+                        <div className="flex justify-between text-[11px] text-gray-400 mt-1 px-2">
+                          {coords.map((c, idx) => {
+                            const show =
+                              idx === 0 ||
+                              idx === coords.length - 1 ||
+                              idx % labelStep === 0;
+                            return (
+                              <span
+                                key={`lbl-${c.key}`}
+                                className={show ? "opacity-100" : "hidden sm:inline opacity-0"}
+                              >
+                                {c.shortLabel}
+                              </span>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
               </div>
 
