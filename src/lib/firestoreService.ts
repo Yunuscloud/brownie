@@ -136,11 +136,68 @@ function writeLocal<T>(key: string, value: T): void {
   }
 }
 
+type CloudCollection =
+  | "products"
+  | "orders"
+  | "settings"
+  | "adminUsers"
+  | "coupons";
+
+async function readCloud<T>(
+  collectionName: CloudCollection,
+  localKey: string,
+  fallback: T
+): Promise<T> {
+  if (typeof window !== "undefined") {
+    try {
+      const res = await fetch(`/api/store?collection=${collectionName}`, {
+        cache: "no-store",
+      });
+      if (res.ok) {
+        const json = (await res.json()) as {
+          ok: boolean;
+          cloud: boolean;
+          data: T | null;
+        };
+        if (json.ok && json.cloud && json.data !== null && json.data !== undefined) {
+          writeLocal(localKey, json.data);
+          return json.data;
+        }
+      }
+    } catch {
+      // fall back cleanly to localStorage
+    }
+  }
+  return readLocal<T>(localKey, fallback);
+}
+
+async function writeCloud<T>(
+  collectionName: CloudCollection,
+  localKey: string,
+  value: T
+): Promise<void> {
+  writeLocal(localKey, value);
+  if (typeof window === "undefined") return;
+  try {
+    await fetch("/api/store", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ collection: collectionName, data: value }),
+    });
+  } catch {
+    // keep local write even if network hiccups
+  }
+}
+
 // ==================== PRODUCTS ====================
 
 export async function fetchProducts(includeInactive = false): Promise<Product[]> {
   if (!isFirebaseConfigured || !db) {
-    const local = readLocal<Product[]>(LOCAL_PRODUCTS_KEY, SEED_PRODUCTS);
+    const local = await readCloud<Product[]>(
+      "products",
+      LOCAL_PRODUCTS_KEY,
+      SEED_PRODUCTS
+    );
     return includeInactive ? local : local.filter((p) => p.active);
   }
 
@@ -165,7 +222,11 @@ export async function fetchProducts(includeInactive = false): Promise<Product[]>
 
 export async function fetchProductById(id: string): Promise<Product | null> {
   if (!isFirebaseConfigured || !db) {
-    const local = readLocal<Product[]>(LOCAL_PRODUCTS_KEY, SEED_PRODUCTS);
+    const local = await readCloud<Product[]>(
+      "products",
+      LOCAL_PRODUCTS_KEY,
+      SEED_PRODUCTS
+    );
     return local.find((p) => p.id === id || p.slug === id) || null;
   }
 
@@ -188,7 +249,11 @@ export async function saveProduct(
   const now = new Date().toISOString();
 
   if (!isFirebaseConfigured || !db) {
-    const existing = readLocal<Product[]>(LOCAL_PRODUCTS_KEY, SEED_PRODUCTS);
+    const existing = await readCloud<Product[]>(
+      "products",
+      LOCAL_PRODUCTS_KEY,
+      SEED_PRODUCTS
+    );
     if (product.id) {
       const updated = existing.map((p) =>
         p.id === product.id ? ({ ...product, id: product.id } as Product) : p
@@ -197,7 +262,7 @@ export async function saveProduct(
       const finalList = existsInList
         ? updated
         : [{ ...product, id: product.id } as Product, ...existing];
-      writeLocal(LOCAL_PRODUCTS_KEY, finalList);
+      await writeCloud("products", LOCAL_PRODUCTS_KEY, finalList);
       notifyStoreSync("products");
       return { ...product, id: product.id } as Product;
     } else {
@@ -206,7 +271,7 @@ export async function saveProduct(
         id: `prod-${Date.now()}`,
         createdAt: product.createdAt || now,
       };
-      writeLocal(LOCAL_PRODUCTS_KEY, [newProduct, ...existing]);
+      await writeCloud("products", LOCAL_PRODUCTS_KEY, [newProduct, ...existing]);
       notifyStoreSync("products");
       return newProduct;
     }
@@ -229,8 +294,13 @@ export async function saveProduct(
 
 export async function deleteProduct(id: string): Promise<void> {
   if (!isFirebaseConfigured || !db) {
-    const existing = readLocal<Product[]>(LOCAL_PRODUCTS_KEY, SEED_PRODUCTS);
-    writeLocal(
+    const existing = await readCloud<Product[]>(
+      "products",
+      LOCAL_PRODUCTS_KEY,
+      SEED_PRODUCTS
+    );
+    await writeCloud(
+      "products",
       LOCAL_PRODUCTS_KEY,
       existing.filter((p) => p.id !== id)
     );
@@ -257,7 +327,7 @@ export async function seedInitialProductsToFirestore(): Promise<number> {
 
 export async function fetchOrders(): Promise<Order[]> {
   if (!isFirebaseConfigured || !db) {
-    return readLocal<Order[]>(LOCAL_ORDERS_KEY, []);
+    return readCloud<Order[]>("orders", LOCAL_ORDERS_KEY, []);
   }
   try {
     const q = query(collection(db, "orders"), orderBy("createdAt", "desc"));
@@ -277,13 +347,13 @@ export async function createOrder(
   const createdAt = new Date().toISOString();
 
   if (!isFirebaseConfigured || !db) {
-    const existing = readLocal<Order[]>(LOCAL_ORDERS_KEY, []);
+    const existing = await readCloud<Order[]>("orders", LOCAL_ORDERS_KEY, []);
     const newOrder: Order = {
       ...orderData,
       id: orderData.merchantOid || `ORD-${Date.now()}`,
       createdAt,
     };
-    writeLocal(LOCAL_ORDERS_KEY, [newOrder, ...existing]);
+    await writeCloud("orders", LOCAL_ORDERS_KEY, [newOrder, ...existing]);
     return newOrder;
   }
 
@@ -316,8 +386,9 @@ export async function updateOrderStatus(
   updates: { orderStatus?: OrderStatus; paymentStatus?: PaymentStatus }
 ): Promise<void> {
   if (!isFirebaseConfigured || !db) {
-    const existing = readLocal<Order[]>(LOCAL_ORDERS_KEY, []);
-    writeLocal(
+    const existing = await readCloud<Order[]>("orders", LOCAL_ORDERS_KEY, []);
+    await writeCloud(
+      "orders",
       LOCAL_ORDERS_KEY,
       existing.map((o) => (o.id === orderId ? { ...o, ...updates } : o))
     );
@@ -355,7 +426,8 @@ export async function updateOrderPaymentByMerchantOid(
 
 export async function fetchStoreSettings(): Promise<StoreSettings> {
   if (!isFirebaseConfigured || !db) {
-    const raw = readLocal<Partial<StoreSettings>>(
+    const raw = await readCloud<Partial<StoreSettings>>(
+      "settings",
       LOCAL_SETTINGS_KEY,
       DEFAULT_SETTINGS
     );
@@ -378,7 +450,7 @@ export async function saveStoreSettings(
 ): Promise<StoreSettings> {
   const normalized = mergeStoreSettings(settings);
   if (!isFirebaseConfigured || !db) {
-    writeLocal(LOCAL_SETTINGS_KEY, normalized);
+    await writeCloud("settings", LOCAL_SETTINGS_KEY, normalized);
     notifyStoreSync("settings");
     return normalized;
   }
@@ -391,7 +463,8 @@ export async function saveStoreSettings(
 
 export async function fetchAdminUsers(): Promise<AdminUser[]> {
   if (!isFirebaseConfigured || !db) {
-    const users = readLocal<AdminUser[]>(
+    const users = await readCloud<AdminUser[]>(
+      "adminUsers",
       LOCAL_ADMIN_USERS_KEY,
       DEFAULT_ADMIN_USERS
     );
@@ -421,7 +494,7 @@ export async function saveAdminUser(
     const next = exists
       ? existing.map((u) => (u.id === id ? fullUser : u))
       : [...existing, fullUser];
-    writeLocal(LOCAL_ADMIN_USERS_KEY, next);
+    await writeCloud("adminUsers", LOCAL_ADMIN_USERS_KEY, next);
     return fullUser;
   }
   const { id: docId, ...rest } = fullUser;
@@ -432,7 +505,8 @@ export async function saveAdminUser(
 export async function deleteAdminUser(id: string): Promise<void> {
   if (!isFirebaseConfigured || !db) {
     const existing = await fetchAdminUsers();
-    writeLocal(
+    await writeCloud(
+      "adminUsers",
       LOCAL_ADMIN_USERS_KEY,
       existing.filter((u) => u.id !== id)
     );
@@ -461,7 +535,11 @@ export async function authenticateAdminUser(
 
 export async function fetchCoupons(): Promise<DiscountCoupon[]> {
   if (!isFirebaseConfigured || !db) {
-    return readLocal<DiscountCoupon[]>(LOCAL_COUPONS_KEY, DEFAULT_COUPONS);
+    return readCloud<DiscountCoupon[]>(
+      "coupons",
+      LOCAL_COUPONS_KEY,
+      DEFAULT_COUPONS
+    );
   }
   try {
     const snap = await getDocs(collection(db, "coupons"));
@@ -496,7 +574,7 @@ export async function saveCoupon(
     const next = exists
       ? existing.map((c) => (c.id === id ? full : c))
       : [full, ...existing];
-    writeLocal(LOCAL_COUPONS_KEY, next);
+    await writeCloud("coupons", LOCAL_COUPONS_KEY, next);
     notifyStoreSync("coupons");
     return full;
   }
@@ -509,7 +587,8 @@ export async function saveCoupon(
 export async function deleteCoupon(id: string): Promise<void> {
   if (!isFirebaseConfigured || !db) {
     const existing = await fetchCoupons();
-    writeLocal(
+    await writeCloud(
+      "coupons",
       LOCAL_COUPONS_KEY,
       existing.filter((c) => c.id !== id)
     );
