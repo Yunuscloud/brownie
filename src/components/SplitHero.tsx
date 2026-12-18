@@ -76,26 +76,28 @@ export function SplitHero() {
       ref={containerRef}
       className="relative w-full h-[100dvh] overflow-hidden select-none bg-[#241608]"
     >
-      {/* ==================== BASE LAYER (RIGHT SIDE): BROWNIE BAG (BRIGHT LIGHT WARM BEIGE/LATTE) ==================== */}
+      {/* ==================== BASE LAYER (RIGHT SIDE): BROWNIE BAG ==================== */}
       <section
         className="absolute inset-0 w-full h-full flex items-center justify-end overflow-hidden"
-        style={{ backgroundColor: "#FBF5EC", color: "#5C3A21" }}
+        style={{ backgroundColor: brownieBag.bg, color: brownieBag.text }}
       >
         {/* Subtle Editorial Background Image */}
         <div
           className="absolute inset-0 bg-cover bg-center opacity-20"
           style={{ backgroundImage: `url(${brownieBag.heroImage})` }}
         />
-        {/* Bright Warm Cream/Light-Brown Gradient Overlay */}
+        {/* Dynamic Gradient Overlay */}
         <div
           className="absolute inset-0"
           style={{
-            background:
-              "linear-gradient(135deg, rgba(251,245,236,0.88) 0%, rgba(244,232,213,0.92) 55%, rgba(236,219,195,0.94) 100%)",
+            background: `linear-gradient(135deg, ${brownieBag.bg}E0 0%, ${brownieBag.surface}EB 60%, ${brownieBag.bg}F2 100%)`,
           }}
         />
         {/* Decorative Corner Frame */}
-        <div className="absolute inset-4 sm:inset-6 border border-[#C69C6D]/35 pointer-events-none" />
+        <div
+          className="absolute inset-4 sm:inset-6 pointer-events-none"
+          style={{ border: `1px solid ${brownieBag.border}` }}
+        />
 
         {/* Right Side Content Column (anchored in right half on both desktop & mobile!) */}
         <div className="relative z-10 w-1/2 h-full flex flex-col items-center justify-center px-3 sm:px-8 md:px-12 text-center">
@@ -107,24 +109,40 @@ export function SplitHero() {
             transition={{ duration: 0.35 }}
             className="max-w-md flex flex-col items-center space-y-3 sm:space-y-5"
           >
-            <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1 rounded-full text-[9px] sm:text-[11px] uppercase tracking-[0.18em] sm:tracking-[0.24em] border border-[#B48349]/40 text-[#6B4423] bg-[#FFFDF9]/85 backdrop-blur-sm">
-              <Sparkles className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-[#B48349]" />
-              <span className="truncate">Lüks Çanta &amp; Deri</span>
+            <span
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1 rounded-full text-[9px] sm:text-[11px] uppercase tracking-[0.18em] sm:tracking-[0.24em] backdrop-blur-sm"
+              style={{
+                border: `1px solid ${brownieBag.accent}66`,
+                color: brownieBag.text,
+                backgroundColor: `${brownieBag.surface}D9`,
+              }}
+            >
+              <Sparkles
+                className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0"
+                style={{ color: brownieBag.accent }}
+              />
+              <span className="truncate">{brownieBag.tagline}</span>
             </span>
 
             <div className="w-32 sm:w-56 lg:w-68 h-14 sm:h-24 flex items-center justify-center rounded-xl overflow-hidden">
               <img
                 src={brownieBag.logo}
-                alt="BROWNIE BAG Logo"
+                alt={`${brownieBag.displayName} Logo`}
                 className="w-full h-full object-contain"
               />
             </div>
 
-            <p className="font-serif text-sm sm:text-xl lg:text-2xl tracking-wide text-[#5C3A21] leading-snug">
+            <p
+              className="font-serif text-sm sm:text-xl lg:text-2xl tracking-wide leading-snug"
+              style={{ color: brownieBag.text }}
+            >
               {brownieBag.subtitle}
             </p>
 
-            <p className="hidden sm:block text-xs lg:text-sm leading-relaxed text-[#7F5A3C] max-w-sm">
+            <p
+              className="hidden sm:block text-xs lg:text-sm leading-relaxed max-w-sm"
+              style={{ color: brownieBag.muted }}
+            >
               {brownieBag.description}
             </p>
 
@@ -132,7 +150,11 @@ export function SplitHero() {
               <button
                 type="button"
                 onClick={() => enterBrand("brownie-bag")}
-                className="inline-flex items-center gap-1.5 sm:gap-3 px-3.5 sm:px-7 py-2 sm:py-3.5 rounded-full text-[10px] sm:text-xs font-semibold uppercase tracking-[0.14em] sm:tracking-[0.2em] bg-[#6B4423] text-[#FBF5EC] hover:bg-[#8C5A32] active:scale-95 transition-all shadow-lg"
+                className="inline-flex items-center gap-1.5 sm:gap-3 px-3.5 sm:px-7 py-2 sm:py-3.5 rounded-full text-[10px] sm:text-xs font-semibold uppercase tracking-[0.14em] sm:tracking-[0.2em] active:scale-95 transition-all shadow-lg hover:brightness-110"
+                style={{
+                  backgroundColor: brownieBag.text,
+                  color: brownieBag.bg,
+                }}
               >
                 <span>Keşfet</span>
                 <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -142,7 +164,7 @@ export function SplitHero() {
         </div>
       </section>
 
-      {/* ==================== CLIPPED TOP LAYER (LEFT SIDE): BROWNİE (DEEP DARK ESPRESSO BROWN) ==================== */}
+      {/* ==================== CLIPPED TOP LAYER (LEFT SIDE): BROWNİE ==================== */}
       <section
         className="absolute inset-0 w-full h-full flex items-center justify-start overflow-hidden"
         style={{
@@ -157,16 +179,18 @@ export function SplitHero() {
           className="absolute inset-0 bg-cover bg-center opacity-20"
           style={{ backgroundImage: `url(${brownie.heroImage})` }}
         />
-        {/* Deep Espresso Dark Brown Gradient Overlay */}
+        {/* Dynamic Gradient Overlay */}
         <div
           className="absolute inset-0"
           style={{
-            background:
-              "radial-gradient(circle at 30% 50%, rgba(47,30,14,0.68) 0%, rgba(30,18,6,0.94) 85%)",
+            background: `radial-gradient(circle at 30% 50%, ${brownie.surface}B0 0%, ${brownie.bg}F0 85%)`,
           }}
         />
         {/* Subtle Gold Corner Frame */}
-        <div className="absolute inset-4 sm:inset-6 border border-[#C5A059]/25 pointer-events-none" />
+        <div
+          className="absolute inset-4 sm:inset-6 pointer-events-none"
+          style={{ border: `1px solid ${brownie.border}` }}
+        />
 
         {/* Left Side Content Column (anchored in left half on both desktop & mobile!) */}
         <div className="relative z-10 w-1/2 h-full flex flex-col items-center justify-center px-3 sm:px-8 md:px-12 text-center">
@@ -178,24 +202,37 @@ export function SplitHero() {
             transition={{ duration: 0.35 }}
             className="max-w-md flex flex-col items-center space-y-3 sm:space-y-5"
           >
-            <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1 rounded-full text-[9px] sm:text-[11px] uppercase tracking-[0.18em] sm:tracking-[0.24em] border border-[#C5A059]/45 text-[#C5A059] bg-[#2F1E0E]/70 backdrop-blur-sm">
-              <Sparkles className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
-              <span className="truncate">Takı &amp; Özel Seri</span>
+            <span
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1 rounded-full text-[9px] sm:text-[11px] uppercase tracking-[0.18em] sm:tracking-[0.24em] backdrop-blur-sm"
+              style={{
+                border: `1px solid ${brownie.accent}73`,
+                color: brownie.accent,
+                backgroundColor: `${brownie.surface}B3`,
+              }}
+            >
+              <Sparkles className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" />
+              <span className="truncate">{brownie.tagline}</span>
             </span>
 
             <div className="w-32 sm:w-56 lg:w-68 h-14 sm:h-24 flex items-center justify-center rounded-xl overflow-hidden">
               <img
                 src={brownie.logo}
-                alt="BROWNİE Logo"
+                alt={`${brownie.displayName} Logo`}
                 className="w-full h-full object-contain drop-shadow-2xl"
               />
             </div>
 
-            <p className="font-serif text-sm sm:text-xl lg:text-2xl tracking-wide text-[#F8F6F2]/95 leading-snug">
+            <p
+              className="font-serif text-sm sm:text-xl lg:text-2xl tracking-wide leading-snug"
+              style={{ color: brownie.text }}
+            >
               {brownie.subtitle}
             </p>
 
-            <p className="hidden sm:block text-xs lg:text-sm leading-relaxed text-[#B5A592] max-w-sm">
+            <p
+              className="hidden sm:block text-xs lg:text-sm leading-relaxed max-w-sm"
+              style={{ color: brownie.muted }}
+            >
               {brownie.description}
             </p>
 
@@ -203,7 +240,11 @@ export function SplitHero() {
               <button
                 type="button"
                 onClick={() => enterBrand("brownie")}
-                className="inline-flex items-center gap-1.5 sm:gap-3 px-3.5 sm:px-7 py-2 sm:py-3.5 rounded-full text-[10px] sm:text-xs font-semibold uppercase tracking-[0.14em] sm:tracking-[0.2em] bg-[#C5A059] text-[#241608] hover:bg-[#F8F6F2] active:scale-95 transition-all shadow-xl"
+                className="inline-flex items-center gap-1.5 sm:gap-3 px-3.5 sm:px-7 py-2 sm:py-3.5 rounded-full text-[10px] sm:text-xs font-semibold uppercase tracking-[0.14em] sm:tracking-[0.2em] active:scale-95 transition-all shadow-xl hover:brightness-110"
+                style={{
+                  backgroundColor: brownie.accent,
+                  color: brownie.bg,
+                }}
               >
                 <span>Keşfet</span>
                 <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -215,20 +256,36 @@ export function SplitHero() {
 
       {/* ==================== TOP QUICK SWITCHER PILL (ALWAYS ACCESSIBLE) ==================== */}
       <div className="absolute top-4 sm:top-6 left-1/2 -translate-x-1/2 z-30">
-        <div className="flex items-center p-1 rounded-full bg-[#1A1006]/85 backdrop-blur-md border border-[#C5A059]/35 shadow-2xl">
+        <div
+          className="flex items-center p-1 rounded-full backdrop-blur-md shadow-2xl"
+          style={{
+            backgroundColor: `${brownie.bg}D9`,
+            border: `1px solid ${brownie.accent}59`,
+          }}
+        >
           <button
             type="button"
             onClick={() => enterBrand("brownie")}
-            className="px-3.5 sm:px-5 py-1.5 rounded-full text-[10px] sm:text-xs font-semibold tracking-[0.14em] text-[#F8F6F2] bg-[#241608] border border-[#C5A059]/45 hover:bg-[#35210D] transition-colors whitespace-nowrap"
+            className="px-3.5 sm:px-5 py-1.5 rounded-full text-[10px] sm:text-xs font-semibold tracking-[0.14em] transition-colors whitespace-nowrap"
+            style={{
+              color: brownie.text,
+              backgroundColor: brownie.bg,
+              border: `1px solid ${brownie.accent}73`,
+            }}
           >
-            BROWNİE
+            {brownie.displayName}
           </button>
           <button
             type="button"
             onClick={() => enterBrand("brownie-bag")}
-            className="px-3.5 sm:px-5 py-1.5 rounded-full text-[10px] sm:text-xs font-semibold tracking-[0.14em] text-[#5C3A21] bg-[#FBF5EC] border border-[#B48349]/40 ml-1 hover:bg-[#F2E5D2] transition-colors whitespace-nowrap"
+            className="px-3.5 sm:px-5 py-1.5 rounded-full text-[10px] sm:text-xs font-semibold tracking-[0.14em] ml-1 transition-colors whitespace-nowrap"
+            style={{
+              color: brownieBag.text,
+              backgroundColor: brownieBag.bg,
+              border: `1px solid ${brownieBag.accent}66`,
+            }}
           >
-            BROWNIE BAG
+            {brownieBag.displayName}
           </button>
         </div>
       </div>

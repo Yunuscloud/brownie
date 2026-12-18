@@ -14,9 +14,12 @@ import {
   Truck,
   ZoomIn,
   X,
+  Heart,
+  Share2,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { Product } from "@/types";
-import { BRANDS } from "@/lib/brands";
 import { formatPrice } from "@/lib/utils";
 import { useStore } from "@/context/StoreContext";
 import { buildSingleProductWhatsAppUrl } from "@/lib/whatsapp";
@@ -30,7 +33,17 @@ interface ProductDetailClientProps {
 }
 
 export function ProductDetailClient({ productId }: ProductDetailClientProps) {
-  const { products, settings, addToCart, setActiveBrand } = useStore();
+  const {
+    products,
+    loadingProducts,
+    settings,
+    layout,
+    getBrandTheme,
+    addToCart,
+    setActiveBrand,
+    isFavorite,
+    toggleFavorite,
+  } = useStore();
 
   const product: Product | undefined = useMemo(
     () => products.find((p) => p.id === productId || p.slug === productId),
@@ -43,6 +56,7 @@ export function ProductDetailClient({ productId }: ProductDetailClientProps) {
     Record<string, string>
   >({});
   const [addedFeedback, setAddedFeedback] = useState(false);
+  const [shareCopied, setShareCopied] = useState(false);
 
   useEffect(() => {
     if (!product) return;
@@ -54,6 +68,37 @@ export function ProductDetailClient({ productId }: ProductDetailClientProps) {
     });
     setSelectedVariants(defaults);
   }, [product, setActiveBrand]);
+
+  const imageCount = product?.images.length || 1;
+
+  useEffect(() => {
+    if (!zoomOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setZoomOpen(false);
+      if (e.key === "ArrowRight")
+        setSelectedImageIdx((prev) => (prev + 1) % imageCount);
+      if (e.key === "ArrowLeft")
+        setSelectedImageIdx((prev) => (prev - 1 + imageCount) % imageCount);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [zoomOpen, imageCount]);
+
+  if (!product && loadingProducts) {
+    return (
+      <div className="min-h-screen bg-[#241608] text-[#F8F6F2] flex items-center justify-center p-6">
+        <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-10 animate-pulse">
+          <div className="lg:col-span-7 aspect-[4/5] rounded-3xl bg-[#2F1E0E]" />
+          <div className="lg:col-span-5 space-y-4 pt-4">
+            <div className="h-4 w-32 rounded bg-[#2F1E0E]" />
+            <div className="h-10 w-3/4 rounded bg-[#2F1E0E]" />
+            <div className="h-8 w-40 rounded bg-[#2F1E0E]" />
+            <div className="h-24 w-full rounded bg-[#2F1E0E]" />
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (!product) {
     return (
@@ -72,7 +117,32 @@ export function ProductDetailClient({ productId }: ProductDetailClientProps) {
     );
   }
 
-  const theme = BRANDS[product.brand];
+  const theme = getBrandTheme(product.brand);
+  const favorited = isFavorite(product.id);
+
+  const handleShare = async () => {
+    const shareUrl = typeof window !== "undefined" ? window.location.href : "";
+    if (!shareUrl) return;
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
+        await navigator.share({
+          title: `${product.title} | ${theme.displayName}`,
+          text: product.description,
+          url: shareUrl,
+        });
+        return;
+      } catch {
+        // user cancelled or unsupported
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setShareCopied(true);
+      setTimeout(() => setShareCopied(false), 2000);
+    } catch {
+      // ignore
+    }
+  };
   const images =
     product.images.length > 0
       ? product.images
@@ -162,7 +232,10 @@ export function ProductDetailClient({ productId }: ProductDetailClientProps) {
     >
       <Header brand={product.brand} />
 
-      <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+      <main
+        className="flex-1 mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 sm:py-12"
+        style={{ maxWidth: `${layout.containerMaxWidth}px` }}
+      >
         {/* Breadcrumb */}
         <div className="mb-6 flex items-center gap-2 text-xs opacity-75">
           <Link
@@ -256,15 +329,49 @@ export function ProductDetailClient({ productId }: ProductDetailClientProps) {
                 >
                   {theme.displayName} • {product.category}
                 </span>
-                {outOfStock ? (
-                  <span className="text-xs font-semibold text-red-400">
-                    Stokta Yok
-                  </span>
-                ) : (
-                  <span className="text-xs opacity-75">
-                    Stokta ({product.stock} adet)
-                  </span>
-                )}
+                <div className="flex items-center gap-2">
+                  {layout.showStockBadges &&
+                    (outOfStock ? (
+                      <span className="text-xs font-semibold text-red-400">
+                        Stokta Yok
+                      </span>
+                    ) : (
+                      <span className="text-xs opacity-75">
+                        Stokta ({product.stock} adet)
+                      </span>
+                    ))}
+                  <button
+                    type="button"
+                    onClick={() => toggleFavorite(product.id)}
+                    aria-label={favorited ? "Favorilerden Çıkar" : "Favorilere Ekle"}
+                    className="p-2 rounded-full transition-transform hover:scale-105"
+                    style={{
+                      backgroundColor: theme.surface,
+                      border: `1px solid ${theme.border}`,
+                      color: favorited ? "#E11D48" : theme.text,
+                    }}
+                  >
+                    <Heart className={`w-4 h-4 ${favorited ? "fill-current" : ""}`} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleShare}
+                    aria-label="Ürünü Paylaş"
+                    title={shareCopied ? "Link Kopyalandı!" : "Ürünü Paylaş"}
+                    className="p-2 rounded-full transition-transform hover:scale-105"
+                    style={{
+                      backgroundColor: theme.surface,
+                      border: `1px solid ${theme.border}`,
+                      color: shareCopied ? theme.accent : theme.text,
+                    }}
+                  >
+                    {shareCopied ? (
+                      <Check className="w-4 h-4" />
+                    ) : (
+                      <Share2 className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
               </div>
 
               <h1 className="font-serif text-3xl sm:text-4xl font-semibold leading-tight">
@@ -488,6 +595,34 @@ export function ProductDetailClient({ productId }: ProductDetailClientProps) {
             >
               <X className="w-6 h-6" />
             </button>
+            {images.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSelectedImageIdx(
+                      (prev) => (prev - 1 + images.length) % images.length
+                    );
+                  }}
+                  aria-label="Önceki Görsel"
+                  className="absolute left-4 sm:left-8 p-3 rounded-full bg-white/10 text-white hover:bg-white/20"
+                >
+                  <ChevronLeft className="w-6 h-6" />
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSelectedImageIdx((prev) => (prev + 1) % images.length);
+                  }}
+                  aria-label="Sonraki Görsel"
+                  className="absolute right-4 sm:right-8 p-3 rounded-full bg-white/10 text-white hover:bg-white/20"
+                >
+                  <ChevronRight className="w-6 h-6" />
+                </button>
+              </>
+            )}
             <img
               src={activeImage}
               alt={product.title}

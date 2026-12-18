@@ -11,17 +11,31 @@ import React, {
 import {
   BrandId,
   CartItem,
+  DiscountCoupon,
   Product,
   SiteLayoutSettings,
   StoreSettings,
 } from "@/types";
 import {
+  DEFAULT_COUPONS,
   DEFAULT_LAYOUT_SETTINGS,
   DEFAULT_SETTINGS,
   SEED_PRODUCTS,
 } from "@/lib/seedData";
 import { BRANDS, BrandConfig } from "@/lib/brands";
-import { fetchProducts, fetchStoreSettings } from "@/lib/firestoreService";
+import {
+  fetchCoupons,
+  fetchProducts,
+  fetchStoreSettings,
+  STORE_SYNC_CHANNEL,
+  STORE_SYNC_TS_KEY,
+  SyncTopic,
+} from "@/lib/firestoreService";
+
+interface CouponApplyResult {
+  ok: boolean;
+  message: string;
+}
 
 interface StoreContextValue {
   activeBrand: BrandId;
@@ -31,8 +45,17 @@ interface StoreContextValue {
   refreshProducts: () => Promise<void>;
   settings: StoreSettings;
   refreshSettings: () => Promise<void>;
+  coupons: DiscountCoupon[];
+  refreshCoupons: () => Promise<void>;
+  appliedCoupon: DiscountCoupon | null;
+  applyCoupon: (code: string) => CouponApplyResult;
+  removeCoupon: () => void;
+  discountAmount: number;
   layout: SiteLayoutSettings;
   getBrandTheme: (brand: BrandId) => BrandConfig;
+  favorites: string[];
+  toggleFavorite: (productId: string) => void;
+  isFavorite: (productId: string) => boolean;
   cart: CartItem[];
   isCartOpen: boolean;
   setIsCartOpen: (open: boolean) => void;
@@ -49,22 +72,50 @@ interface StoreContextValue {
 const StoreContext = createContext<StoreContextValue | undefined>(undefined);
 
 const CART_STORAGE_KEY = "brownie_luxury_cart_v1";
+const FAVORITES_STORAGE_KEY = "brownie_luxury_favorites_v1";
+
+function isHexColorDark(hex: string, fallback: boolean): boolean {
+  const cleaned = hex.trim().replace("#", "");
+  if (!/^[0-9a-fA-F]{6}$/.test(cleaned)) return fallback;
+  const r = parseInt(cleaned.slice(0, 2), 16);
+  const g = parseInt(cleaned.slice(2, 4), 16);
+  const b = parseInt(cleaned.slice(4, 6), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance < 0.52;
+}
+
+function hexToRgba(hex: string, alpha: number, fallback: string): string {
+  const cleaned = hex.trim().replace("#", "");
+  if (!/^[0-9a-fA-F]{6}$/.test(cleaned)) return fallback;
+  const r = parseInt(cleaned.slice(0, 2), 16);
+  const g = parseInt(cleaned.slice(2, 4), 16);
+  const b = parseInt(cleaned.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [activeBrand, setActiveBrand] = useState<BrandId>("brownie");
   const [products, setProducts] = useState<Product[]>(SEED_PRODUCTS);
   const [loadingProducts, setLoadingProducts] = useState<boolean>(true);
   const [settings, setSettings] = useState<StoreSettings>(DEFAULT_SETTINGS);
+  const [coupons, setCoupons] = useState<DiscountCoupon[]>(DEFAULT_COUPONS);
+  const [appliedCouponCode, setAppliedCouponCode] = useState<string | null>(null);
+  const [favorites, setFavorites] = useState<string[]>([]);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [isCartOpen, setIsCartOpen] = useState<boolean>(false);
   const [hydrated, setHydrated] = useState<boolean>(false);
 
-  // Hydrate cart from localStorage
+  // Hydrate cart & favorites from localStorage
   useEffect(() => {
     try {
-      const saved = window.localStorage.getItem(CART_STORAGE_KEY);
-      if (saved) {
-        setCart(JSON.parse(saved));
+      const savedCart = window.localStorage.getItem(CART_STORAGE_KEY);
+      if (savedCart) {
+        setCart(JSON.parse(savedCart));
+      }
+      const savedFavs = window.localStorage.getItem(FAVORITES_STORAGE_KEY);
+      if (savedFavs) {
+        const parsed = JSON.parse(savedFavs);
+        if (Array.isArray(parsed)) setFavorites(parsed);
       }
     } catch {
       // ignore
@@ -81,6 +132,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
   }, [cart, hydrated]);
 
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      window.localStorage.setItem(
+        FAVORITES_STORAGE_KEY,
+        JSON.stringify(favorites)
+      );
+    } catch {
+      // ignore
+    }
+  }, [favorites, hydrated]);
+
   const refreshProducts = useCallback(async () => {
     setLoadingProducts(true);
     try {
@@ -96,10 +159,68 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setSettings(s);
   }, []);
 
+  const refreshCoupons = useCallback(async () => {
+    const list = await fetchCoupons();
+    setCoupons(list);
+  }, []);
+
   useEffect(() => {
     refreshProducts();
     refreshSettings();
-  }, [refreshProducts, refreshSettings]);
+    refreshCoupons();
+  }, [refreshProducts, refreshSettings, refreshCoupons]);
+
+  // Live cross-tab sync so Admin Panel changes immediately reflect on open storefront tabs
+  useEffect(() => {
+    const handleSync = (topic: SyncTopic) => {
+      if (topic === "products" || topic === "all") refreshProducts();
+      if (topic === "settings" || topic === "all") refreshSettings();
+      if (topic === "coupons" || topic === "all") refreshCoupons();
+    };
+
+    let channel: BroadcastChannel | null = null;
+    try {
+      if (typeof BroadcastChannel !== "undefined") {
+        channel = new BroadcastChannel(STORE_SYNC_CHANNEL);
+        channel.onmessage = (event) => {
+          const topic = (event.data?.topic as SyncTopic) || "all";
+          handleSync(topic);
+        };
+      }
+    } catch {
+      // ignore
+    }
+
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === STORE_SYNC_TS_KEY && e.newValue) {
+        try {
+          const parsed = JSON.parse(e.newValue) as { topic?: SyncTopic };
+          handleSync(parsed.topic || "all");
+        } catch {
+          handleSync("all");
+        }
+      }
+    };
+
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      if (channel) channel.close();
+    };
+  }, [refreshProducts, refreshSettings, refreshCoupons]);
+
+  const toggleFavorite = useCallback((productId: string) => {
+    setFavorites((prev) =>
+      prev.includes(productId)
+        ? prev.filter((id) => id !== productId)
+        : [...prev, productId]
+    );
+  }, []);
+
+  const isFavorite = useCallback(
+    (productId: string) => favorites.includes(productId),
+    [favorites]
+  );
 
   const addToCart = useCallback((item: CartItem, openDrawer = true) => {
     setCart((prev) => {
@@ -140,6 +261,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const clearCart = useCallback(() => {
     setCart([]);
+    setAppliedCouponCode(null);
   }, []);
 
   const cartCount = useMemo(
@@ -152,12 +274,104 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     [cart]
   );
 
+  const appliedCoupon = useMemo(() => {
+    if (!appliedCouponCode) return null;
+    const found = coupons.find(
+      (c) => c.active && c.code.toUpperCase() === appliedCouponCode.toUpperCase()
+    );
+    if (!found) return null;
+    const eligibleSubtotal =
+      found.brand === "all"
+        ? cartSubtotal
+        : cart
+            .filter((item) => item.brand === found.brand)
+            .reduce((acc, item) => acc + item.price * item.quantity, 0);
+    if (eligibleSubtotal < found.minCartAmount || eligibleSubtotal <= 0) {
+      return null;
+    }
+    return found;
+  }, [appliedCouponCode, coupons, cart, cartSubtotal]);
+
+  const discountAmount = useMemo(() => {
+    if (!appliedCoupon) return 0;
+    const eligibleSubtotal =
+      appliedCoupon.brand === "all"
+        ? cartSubtotal
+        : cart
+            .filter((item) => item.brand === appliedCoupon.brand)
+            .reduce((acc, item) => acc + item.price * item.quantity, 0);
+    if (eligibleSubtotal <= 0) return 0;
+    if (appliedCoupon.type === "percentage") {
+      return Math.min(
+        eligibleSubtotal,
+        Math.round((eligibleSubtotal * appliedCoupon.value) / 100)
+      );
+    }
+    return Math.min(eligibleSubtotal, appliedCoupon.value);
+  }, [appliedCoupon, cart, cartSubtotal]);
+
+  const applyCoupon = useCallback(
+    (rawCode: string): CouponApplyResult => {
+      const normalized = rawCode.trim().toUpperCase();
+      if (!normalized) {
+        return { ok: false, message: "Lütfen bir kupon kodu girin." };
+      }
+      const match = coupons.find(
+        (c) => c.code.trim().toUpperCase() === normalized
+      );
+      if (!match) {
+        return { ok: false, message: "Geçersiz kupon kodu." };
+      }
+      if (!match.active) {
+        return { ok: false, message: "Bu kupon kodu şu anda aktif değil." };
+      }
+      const eligibleSubtotal =
+        match.brand === "all"
+          ? cartSubtotal
+          : cart
+              .filter((item) => item.brand === match.brand)
+              .reduce((acc, item) => acc + item.price * item.quantity, 0);
+      if (match.brand !== "all" && eligibleSubtotal === 0) {
+        const brandLabel = BRANDS[match.brand].displayName;
+        return {
+          ok: false,
+          message: `Bu kupon yalnızca ${brandLabel} ürünlerinde geçerlidir.`,
+        };
+      }
+      if (eligibleSubtotal < match.minCartAmount) {
+        return {
+          ok: false,
+          message: `Bu kupon için minimum sepet tutarı ${match.minCartAmount.toLocaleString("tr-TR")} TL olmalıdır.`,
+        };
+      }
+      setAppliedCouponCode(match.code);
+      return {
+        ok: true,
+        message: `${match.code} kuponu sepetinize uygulandı.`,
+      };
+    },
+    [coupons, cart, cartSubtotal]
+  );
+
+  const removeCoupon = useCallback(() => {
+    setAppliedCouponCode(null);
+  }, []);
+
+  const discountedSubtotal = Math.max(0, cartSubtotal - discountAmount);
+
   const shippingCost = useMemo(() => {
     if (cartSubtotal === 0) return 0;
-    return cartSubtotal >= settings.freeShippingLimit ? 0 : settings.shippingFee;
-  }, [cartSubtotal, settings.freeShippingLimit, settings.shippingFee]);
+    return discountedSubtotal >= settings.freeShippingLimit
+      ? 0
+      : settings.shippingFee;
+  }, [
+    cartSubtotal,
+    discountedSubtotal,
+    settings.freeShippingLimit,
+    settings.shippingFee,
+  ]);
 
-  const cartTotal = cartSubtotal + shippingCost;
+  const cartTotal = discountedSubtotal + shippingCost;
 
   const layout = useMemo<SiteLayoutSettings>(
     () => ({
@@ -172,6 +386,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const base = BRANDS[brand];
       const override = settings.theme?.brands?.[brand];
       if (!override) return base;
+      const bg = override.bg || base.bg;
+      const accent = override.accent || base.accent;
+      const isDark = isHexColorDark(bg, base.isDark);
+      const border = hexToRgba(accent, isDark ? 0.24 : 0.22, base.border);
+
+      const rawCats =
+        override.categories && override.categories.length > 0
+          ? override.categories
+          : base.categories;
+      const categories = rawCats.includes(base.allCategoryLabel)
+        ? rawCats
+        : [base.allCategoryLabel, ...rawCats];
+
       return {
         ...base,
         displayName: override.displayName || base.displayName,
@@ -180,15 +407,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         description: override.description || base.description,
         heroImage: override.heroImage || base.heroImage,
         logo: override.logo || base.logo,
-        bg: override.bg || base.bg,
+        bg,
         surface: override.surface || base.surface,
         text: override.text || base.text,
-        accent: override.accent || base.accent,
+        accent,
         muted: override.muted || base.muted,
-        categories:
-          override.categories && override.categories.length > 0
-            ? override.categories
-            : base.categories,
+        isDark,
+        border,
+        categories,
       };
     },
     [settings.theme?.brands]
@@ -203,8 +429,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       refreshProducts,
       settings,
       refreshSettings,
+      coupons,
+      refreshCoupons,
+      appliedCoupon,
+      applyCoupon,
+      removeCoupon,
+      discountAmount,
       layout,
       getBrandTheme,
+      favorites,
+      toggleFavorite,
+      isFavorite,
       cart,
       isCartOpen,
       setIsCartOpen,
@@ -224,8 +459,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       refreshProducts,
       settings,
       refreshSettings,
+      coupons,
+      refreshCoupons,
+      appliedCoupon,
+      applyCoupon,
+      removeCoupon,
+      discountAmount,
       layout,
       getBrandTheme,
+      favorites,
+      toggleFavorite,
+      isFavorite,
       cart,
       isCartOpen,
       addToCart,

@@ -19,10 +19,18 @@ const jakarta = Plus_Jakarta_Sans({
   display: "swap",
 });
 
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL || "https://brownieluxury.com";
+
 export const metadata: Metadata = {
-  title: "BROWNİE & BROWNIE BAG | Lüks Aksesuar, Takı, Tesbih & Çanta Koleksiyonu",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default:
+      "BROWNİE & BROWNIE BAG | Lüks Aksesuar, Takı, Tesbih & Çanta Koleksiyonu",
+    template: "%s | BROWNİE & BROWNIE BAG",
+  },
   description:
-    "BROWNİE el işçiliği takı, bilezik, kolye, tesbih koleksiyonu ve BROWNIE BAG lüks hakiki deri çanta dünyasını keşfedin. WhatsApp hızlı sipariş ve PayTR güvencesiyle.",
+    "BROWNİE el işçiliği takı, bilezik, kolye, tesbih koleksiyonu ve BROWNIE BAG lüks hakiki deri çanta dünyasını keşfedin. WhatsApp hızlı sipariş ve güvenli alışveriş.",
   keywords: [
     "BROWNİE",
     "BROWNIE BAG",
@@ -32,6 +40,25 @@ export const metadata: Metadata = {
     "altın kaplama bilezik",
     "lüks aksesuar",
   ],
+  openGraph: {
+    type: "website",
+    locale: "tr_TR",
+    siteName: "BROWNİE & BROWNIE BAG",
+    title:
+      "BROWNİE & BROWNIE BAG | Lüks Aksesuar, Takı, Tesbih & Çanta Koleksiyonu",
+    description:
+      "BROWNİE el işçiliği takı, bilezik, kolye, tesbih koleksiyonu ve BROWNIE BAG lüks hakiki deri çanta dünyasını keşfedin.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "BROWNİE & BROWNIE BAG",
+    description:
+      "El işçiliği lüks takı, aksesuar ve hakiki İtalyan deri çanta koleksiyonu.",
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
 };
 
 export const viewport: Viewport = {

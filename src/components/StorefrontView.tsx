@@ -17,8 +17,14 @@ interface StorefrontViewProps {
 
 export function StorefrontView({ brand }: StorefrontViewProps) {
   const searchParams = useSearchParams();
-  const { products, loadingProducts, setActiveBrand, layout, getBrandTheme } =
-    useStore();
+  const {
+    products,
+    loadingProducts,
+    setActiveBrand,
+    layout,
+    getBrandTheme,
+    favorites,
+  } = useStore();
   const theme = getBrandTheme(brand);
 
   const initialCategory =
@@ -30,6 +36,7 @@ export function StorefrontView({ brand }: StorefrontViewProps) {
   const [sortBy, setSortBy] = useState<"featured" | "price-asc" | "price-desc">(
     "featured"
   );
+  const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
 
   useEffect(() => {
     setActiveBrand(brand);
@@ -46,6 +53,10 @@ export function StorefrontView({ brand }: StorefrontViewProps) {
 
   const filteredProducts = useMemo(() => {
     let list = products.filter((p) => p.brand === brand && p.active);
+
+    if (showFavoritesOnly) {
+      list = list.filter((p) => favorites.includes(p.id));
+    }
 
     if (selectedCategory !== theme.allCategoryLabel) {
       list = list.filter((p) => p.category === selectedCategory);
@@ -83,6 +94,8 @@ export function StorefrontView({ brand }: StorefrontViewProps) {
     theme.allCategoryLabel,
     searchQuery,
     sortBy,
+    showFavoritesOnly,
+    favorites,
   ]);
 
   return (
@@ -90,7 +103,11 @@ export function StorefrontView({ brand }: StorefrontViewProps) {
       className="min-h-screen transition-colors duration-500 flex flex-col"
       style={{ backgroundColor: theme.bg, color: theme.text }}
     >
-      <Header brand={brand} />
+      <Header
+        brand={brand}
+        showFavoritesOnly={showFavoritesOnly}
+        onToggleFavoritesOnly={() => setShowFavoritesOnly((v) => !v)}
+      />
 
       <main className="flex-1">
         {/* Editorial Hero Banner */}
@@ -285,6 +302,7 @@ export function StorefrontView({ brand }: StorefrontViewProps) {
                 onClick={() => {
                   setSelectedCategory(theme.allCategoryLabel);
                   setSearchQuery("");
+                  setShowFavoritesOnly(false);
                 }}
                 className="mt-2 px-5 py-2.5 rounded-full text-xs font-semibold uppercase tracking-[0.15em]"
                 style={{

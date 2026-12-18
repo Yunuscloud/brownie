@@ -3,9 +3,8 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Eye, ShoppingBag } from "lucide-react";
+import { Eye, ShoppingBag, Heart } from "lucide-react";
 import { Product } from "@/types";
-import { BRANDS } from "@/lib/brands";
 import { formatPrice } from "@/lib/utils";
 import { useStore } from "@/context/StoreContext";
 
@@ -16,8 +15,9 @@ interface ProductCardProps {
 
 export function ProductCard({ product, index = 0 }: ProductCardProps) {
   const [showSecondImage, setShowSecondImage] = useState(false);
-  const { addToCart, layout, getBrandTheme } = useStore();
+  const { addToCart, layout, getBrandTheme, isFavorite, toggleFavorite } = useStore();
   const theme = getBrandTheme(product.brand);
+  const favorited = isFavorite(product.id);
 
   const aspectClass =
     layout.cardAspectRatio === "1/1"
@@ -141,15 +141,37 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
             )}
           </div>
 
-          {outOfStock ? (
-            <span className="px-2.5 py-1 rounded-full text-[10px] font-semibold uppercase tracking-[0.12em] bg-red-900/90 text-white">
-              Tükendi
-            </span>
-          ) : product.stock <= 5 ? (
-            <span className="px-2.5 py-1 rounded-full text-[10px] font-medium backdrop-blur-md bg-black/55 text-[#F8F6F2]">
-              Son {product.stock} adet
-            </span>
-          ) : null}
+          <div className="flex flex-col items-end gap-1.5">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                toggleFavorite(product.id);
+              }}
+              aria-label={favorited ? "Favorilerden Çıkar" : "Favorilere Ekle"}
+              title={favorited ? "Favorilerden Çıkar" : "Favorilere Ekle"}
+              className="p-2 rounded-full backdrop-blur-md transition-transform hover:scale-110"
+              style={{
+                backgroundColor: theme.isDark
+                  ? "rgba(36, 22, 8, 0.72)"
+                  : "rgba(249, 242, 231, 0.88)",
+                border: `1px solid ${theme.border}`,
+                color: favorited ? "#E11D48" : theme.text,
+              }}
+            >
+              <Heart className={`w-3.5 h-3.5 ${favorited ? "fill-current" : ""}`} />
+            </button>
+            {outOfStock ? (
+              <span className="px-2.5 py-1 rounded-full text-[10px] font-semibold uppercase tracking-[0.12em] bg-red-900/90 text-white">
+                Tükendi
+              </span>
+            ) : product.stock <= 5 ? (
+              <span className="px-2.5 py-1 rounded-full text-[10px] font-medium backdrop-blur-md bg-black/55 text-[#F8F6F2]">
+                Son {product.stock} adet
+              </span>
+            ) : null}
+          </div>
         </div>
         )}
 

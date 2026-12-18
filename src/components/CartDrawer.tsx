@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   X,
@@ -11,12 +12,13 @@ import {
   CreditCard,
   MessageCircle,
   ArrowLeft,
+  ArrowRight,
   AlertCircle,
   Loader2,
   ShieldCheck,
+  Tag,
 } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
-import { BRANDS } from "@/lib/brands";
 import { formatPrice } from "@/lib/utils";
 import { buildCartWhatsAppUrl } from "@/lib/whatsapp";
 import { createOrder } from "@/lib/firestoreService";
@@ -24,6 +26,7 @@ import { createOrder } from "@/lib/firestoreService";
 type DrawerStep = "cart" | "checkout" | "paytr_iframe";
 
 export function CartDrawer() {
+  const router = useRouter();
   const {
     activeBrand,
     cart,
@@ -36,11 +39,21 @@ export function CartDrawer() {
     shippingCost,
     cartTotal,
     settings,
+    getBrandTheme,
+    appliedCoupon,
+    applyCoupon,
+    removeCoupon,
+    discountAmount,
   } = useStore();
 
-  const theme = BRANDS[activeBrand];
+  const theme = getBrandTheme(activeBrand);
 
   const [step, setStep] = useState<DrawerStep>("cart");
+  const [couponInput, setCouponInput] = useState("");
+  const [couponFeedback, setCouponFeedback] = useState<{
+    ok: boolean;
+    message: string;
+  } | null>(null);
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
@@ -67,6 +80,11 @@ export function CartDrawer() {
   };
 
   const handleWhatsAppCartOrder = async () => {
+    const couponNote = appliedCoupon
+      ? `Kupon: ${appliedCoupon.code} (-${formatPrice(discountAmount)})`
+      : "";
+    const combinedNote = [note.trim(), couponNote].filter(Boolean).join(" | ");
+
     const waUrl = buildCartWhatsAppUrl({
       whatsappNumber: settings.whatsappNumber,
       items: cart,
@@ -76,7 +94,7 @@ export function CartDrawer() {
         phone: customerPhone || undefined,
         city: city || undefined,
         address: customerAddress || undefined,
-        note: note || undefined,
+        note: combinedNote || undefined,
       },
     });
 
@@ -86,7 +104,7 @@ export function CartDrawer() {
       customerEmail: customerEmail || undefined,
       customerAddress: customerAddress || "WhatsApp üzerinden iletilecek",
       city: city || "-",
-      note: note || undefined,
+      note: combinedNote || undefined,
       items: cart,
       subtotal: cartSubtotal,
       shippingCost,
@@ -317,7 +335,7 @@ export function CartDrawer() {
                               className="text-[10px] font-semibold uppercase tracking-[0.14em]"
                               style={{ color: theme.accent }}
                             >
-                              {BRANDS[item.brand].displayName}
+                              {getBrandTheme(item.brand).displayName}
                             </span>
                             <button
                               type="button"
@@ -563,24 +581,114 @@ export function CartDrawer() {
                   borderColor: theme.border,
                 }}
               >
-                <div className="space-y-1.5 text-xs">
-                  <div className="flex justify-between opacity-80">
-                    <span>Ara Toplam</span>
-                    <span>{formatPrice(cartSubtotal)}</span>
-                  </div>
-                  <div className="flex justify-between opacity-80">
-                    <span>Kargo</span>
-                    <span>
-                      {shippingCost === 0
-                        ? "Ücretsiz"
-                        : formatPrice(shippingCost)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between text-base font-semibold pt-2 border-t" style={{ borderColor: theme.border }}>
-                    <span>Toplam</span>
-                    <span style={{ color: theme.accent }}>
-                      {formatPrice(cartTotal)}
-                    </span>
+                <div className="space-y-3">
+                  {/* Admin Coupon Code Input */}
+                  {step === "cart" && (
+                    <div className="space-y-1.5">
+                      {appliedCoupon ? (
+                        <div
+                          className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs"
+                          style={{
+                            backgroundColor: theme.bg,
+                            border: `1px solid ${theme.accent}`,
+                          }}
+                        >
+                          <span className="inline-flex items-center gap-1.5 font-medium">
+                            <Tag className="w-3.5 h-3.5" style={{ color: theme.accent }} />
+                            <span>
+                              {appliedCoupon.code} (
+                              {appliedCoupon.type === "percentage"
+                                ? `%${appliedCoupon.value}`
+                                : formatPrice(appliedCoupon.value)}{" "}
+                              indirim)
+                            </span>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              removeCoupon();
+                              setCouponFeedback(null);
+                            }}
+                            className="text-[11px] underline opacity-75 hover:opacity-100"
+                          >
+                            Kaldır
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="flex gap-2">
+                          <input
+                            type="text"
+                            value={couponInput}
+                            onChange={(e) => {
+                              setCouponInput(e.target.value);
+                              if (couponFeedback) setCouponFeedback(null);
+                            }}
+                            placeholder="İndirim kuponu kodu"
+                            className="flex-1 px-3 py-2 rounded-xl text-xs outline-none uppercase"
+                            style={{
+                              backgroundColor: theme.bg,
+                              border: `1px solid ${theme.border}`,
+                              color: theme.text,
+                            }}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const res = applyCoupon(couponInput);
+                              setCouponFeedback(res);
+                              if (res.ok) setCouponInput("");
+                            }}
+                            className="px-3.5 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider shrink-0"
+                            style={{
+                              backgroundColor: theme.bg,
+                              border: `1px solid ${theme.accent}`,
+                              color: theme.accent,
+                            }}
+                          >
+                            Uygula
+                          </button>
+                        </div>
+                      )}
+                      {couponFeedback && (
+                        <p
+                          className={`text-[11px] ${
+                            couponFeedback.ok ? "text-emerald-500" : "text-red-400"
+                          }`}
+                        >
+                          {couponFeedback.message}
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="space-y-1.5 text-xs">
+                    <div className="flex justify-between opacity-80">
+                      <span>Ara Toplam</span>
+                      <span>{formatPrice(cartSubtotal)}</span>
+                    </div>
+                    {discountAmount > 0 && (
+                      <div
+                        className="flex justify-between font-medium"
+                        style={{ color: theme.accent }}
+                      >
+                        <span>Kupon İndirimi ({appliedCoupon?.code})</span>
+                        <span>-{formatPrice(discountAmount)}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between opacity-80">
+                      <span>Kargo</span>
+                      <span>
+                        {shippingCost === 0
+                          ? "Ücretsiz"
+                          : formatPrice(shippingCost)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-base font-semibold pt-2 border-t" style={{ borderColor: theme.border }}>
+                      <span>Toplam</span>
+                      <span style={{ color: theme.accent }}>
+                        {formatPrice(cartTotal)}
+                      </span>
+                    </div>
                   </div>
                 </div>
 
@@ -588,24 +696,44 @@ export function CartDrawer() {
                   <div className="space-y-2.5">
                     <button
                       type="button"
-                      onClick={() => setStep("checkout")}
+                      onClick={() => {
+                        closeDrawer();
+                        router.push("/odeme");
+                      }}
                       className="w-full py-3.5 px-5 rounded-xl font-semibold text-xs uppercase tracking-[0.14em] flex items-center justify-center gap-2 transition-transform active:scale-[0.98]"
                       style={{
                         backgroundColor: theme.accent,
                         color: theme.isDark ? "#241608" : "#F9F2E7",
                       }}
                     >
-                      <CreditCard className="w-4 h-4" />
-                      <span>Kredi Kartı ile Satın Al (PayTR)</span>
+                      <span>Sepeti Tamamla</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        closeDrawer();
+                        router.push("/sepet");
+                      }}
+                      className="w-full py-3 px-5 rounded-xl font-semibold text-xs uppercase tracking-[0.14em] flex items-center justify-center gap-2 transition-opacity hover:opacity-85"
+                      style={{
+                        backgroundColor: theme.bg,
+                        color: theme.text,
+                        border: `1px solid ${theme.border}`,
+                      }}
+                    >
+                      <ShoppingBag className="w-4 h-4" style={{ color: theme.accent }} />
+                      <span>Sepete Git</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={handleWhatsAppCartOrder}
-                      className="w-full py-3.5 px-5 rounded-xl font-semibold text-xs uppercase tracking-[0.14em] flex items-center justify-center gap-2 bg-[#25D366] text-[#0B2E17] transition-transform active:scale-[0.98]"
+                      className="w-full py-3 px-5 rounded-xl font-semibold text-xs uppercase tracking-[0.14em] flex items-center justify-center gap-2 bg-[#25D366] text-[#0B2E17] transition-transform active:scale-[0.98]"
                     >
                       <MessageCircle className="w-4 h-4 fill-current" />
-                      <span>WhatsApp ile Sepeti Sipariş Ver</span>
+                      <span>WhatsApp ile Hızlı Sipariş</span>
                     </button>
                   </div>
                 ) : (

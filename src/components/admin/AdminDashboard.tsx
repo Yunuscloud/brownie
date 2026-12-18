@@ -110,7 +110,7 @@ const ROLE_LABELS: Record<AdminRole, string> = {
 };
 
 export function AdminDashboard() {
-  const { refreshProducts, refreshSettings } = useStore();
+  const { refreshProducts, refreshSettings, refreshCoupons } = useStore();
 
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [localAdmin, setLocalAdmin] = useState<AdminUser | null>(null);
@@ -392,18 +392,21 @@ export function AdminDashboard() {
       brand: "all",
     });
     await loadAllData();
+    await refreshCoupons();
     showToast("İndirim kuponu oluşturuldu.");
   };
 
   const handleToggleCoupon = async (c: DiscountCoupon) => {
     await saveCoupon({ ...c, active: !c.active });
     await loadAllData();
+    await refreshCoupons();
     showToast(c.active ? "Kupon pasife alındı." : "Kupon aktifleştirildi.");
   };
 
   const handleDeleteCoupon = async (id: string) => {
     await deleteCoupon(id);
     await loadAllData();
+    await refreshCoupons();
     showToast("Kupon silindi.");
   };
 

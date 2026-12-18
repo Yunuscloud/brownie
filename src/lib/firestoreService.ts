@@ -35,6 +35,31 @@ const LOCAL_ORDERS_KEY = "brownie_demo_orders_v1";
 const LOCAL_SETTINGS_KEY = "brownie_demo_settings_v1";
 const LOCAL_ADMIN_USERS_KEY = "brownie_admin_users_v1";
 const LOCAL_COUPONS_KEY = "brownie_coupons_v1";
+export const STORE_SYNC_CHANNEL = "brownie_store_sync";
+export const STORE_SYNC_TS_KEY = "brownie_store_sync_ts";
+
+export type SyncTopic = "products" | "settings" | "coupons" | "all";
+
+export function notifyStoreSync(topic: SyncTopic = "all"): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (typeof BroadcastChannel !== "undefined") {
+      const ch = new BroadcastChannel(STORE_SYNC_CHANNEL);
+      ch.postMessage({ topic, ts: Date.now() });
+      ch.close();
+    }
+  } catch {
+    // ignore
+  }
+  try {
+    window.localStorage.setItem(
+      STORE_SYNC_TS_KEY,
+      JSON.stringify({ topic, ts: Date.now() })
+    );
+  } catch {
+    // ignore
+  }
+}
 
 function mergeStoreSettings(partial?: Partial<StoreSettings>): StoreSettings {
   const mergedLayout = {
@@ -142,6 +167,7 @@ export async function saveProduct(
         ? updated
         : [{ ...product, id: product.id } as Product, ...existing];
       writeLocal(LOCAL_PRODUCTS_KEY, finalList);
+      notifyStoreSync("products");
       return { ...product, id: product.id } as Product;
     } else {
       const newProduct: Product = {
@@ -150,6 +176,7 @@ export async function saveProduct(
         createdAt: product.createdAt || now,
       };
       writeLocal(LOCAL_PRODUCTS_KEY, [newProduct, ...existing]);
+      notifyStoreSync("products");
       return newProduct;
     }
   }
@@ -157,12 +184,14 @@ export async function saveProduct(
   if (product.id) {
     const { id, ...rest } = product;
     await setDoc(doc(db, "products", id), rest, { merge: true });
+    notifyStoreSync("products");
     return { id, ...rest } as Product;
   } else {
     const docRef = await addDoc(collection(db, "products"), {
       ...product,
       createdAt: product.createdAt || now,
     });
+    notifyStoreSync("products");
     return { ...product, id: docRef.id, createdAt: product.createdAt || now };
   }
 }
@@ -174,9 +203,11 @@ export async function deleteProduct(id: string): Promise<void> {
       LOCAL_PRODUCTS_KEY,
       existing.filter((p) => p.id !== id)
     );
+    notifyStoreSync("products");
     return;
   }
   await deleteDoc(doc(db, "products", id));
+  notifyStoreSync("products");
 }
 
 export async function seedInitialProductsToFirestore(): Promise<number> {
@@ -187,6 +218,7 @@ export async function seedInitialProductsToFirestore(): Promise<number> {
     await setDoc(doc(db, "products", id), rest, { merge: true });
     count++;
   }
+  notifyStoreSync("products");
   return count;
 }
 
@@ -316,9 +348,11 @@ export async function saveStoreSettings(
   const normalized = mergeStoreSettings(settings);
   if (!isFirebaseConfigured || !db) {
     writeLocal(LOCAL_SETTINGS_KEY, normalized);
+    notifyStoreSync("settings");
     return normalized;
   }
   await setDoc(doc(db, "settings", "store"), normalized, { merge: true });
+  notifyStoreSync("settings");
   return normalized;
 }
 
@@ -432,10 +466,12 @@ export async function saveCoupon(
       ? existing.map((c) => (c.id === id ? full : c))
       : [full, ...existing];
     writeLocal(LOCAL_COUPONS_KEY, next);
+    notifyStoreSync("coupons");
     return full;
   }
   const { id: docId, ...rest } = full;
   await setDoc(doc(db, "coupons", docId), rest, { merge: true });
+  notifyStoreSync("coupons");
   return full;
 }
 
@@ -446,7 +482,9 @@ export async function deleteCoupon(id: string): Promise<void> {
       LOCAL_COUPONS_KEY,
       existing.filter((c) => c.id !== id)
     );
+    notifyStoreSync("coupons");
     return;
   }
   await deleteDoc(doc(db, "coupons", id));
+  notifyStoreSync("coupons");
 }

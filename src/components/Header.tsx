@@ -4,21 +4,36 @@ import React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { ShoppingBag, Sparkles, LayoutGrid } from "lucide-react";
-import { BRANDS } from "@/lib/brands";
+import { ShoppingBag, Sparkles, LayoutGrid, Heart } from "lucide-react";
 import { BrandId } from "@/types";
 import { useStore } from "@/context/StoreContext";
 
 interface HeaderProps {
   brand: BrandId;
   onBrandSwitch?: (nextBrand: BrandId) => void;
+  showFavoritesOnly?: boolean;
+  onToggleFavoritesOnly?: () => void;
 }
 
-export function Header({ brand, onBrandSwitch }: HeaderProps) {
+export function Header({
+  brand,
+  onBrandSwitch,
+  showFavoritesOnly,
+  onToggleFavoritesOnly,
+}: HeaderProps) {
   const router = useRouter();
-  const { settings, cartCount, setIsCartOpen, setActiveBrand, layout, getBrandTheme } =
-    useStore();
+  const {
+    settings,
+    cartCount,
+    favorites,
+    setIsCartOpen,
+    setActiveBrand,
+    layout,
+    getBrandTheme,
+  } = useStore();
   const theme = getBrandTheme(brand);
+  const brownieTheme = getBrandTheme("brownie");
+  const brownieBagTheme = getBrandTheme("brownie-bag");
 
   const handleSwitch = (target: BrandId) => {
     if (target === brand) return;
@@ -34,9 +49,7 @@ export function Header({ brand, onBrandSwitch }: HeaderProps) {
     <header
       className="sticky top-0 z-40 transition-colors duration-500 backdrop-blur-md"
       style={{
-        backgroundColor: theme.isDark
-          ? "rgba(36, 22, 8, 0.92)"
-          : "rgba(249, 242, 231, 0.92)",
+        backgroundColor: `${theme.bg}EB`,
         borderBottom: `1px solid ${theme.border}`,
         color: theme.text,
       }}
@@ -46,8 +59,8 @@ export function Header({ brand, onBrandSwitch }: HeaderProps) {
         <div
           className="px-4 py-1.5 text-center text-[11px] sm:text-xs tracking-[0.14em] uppercase font-medium transition-colors duration-500"
           style={{
-            backgroundColor: theme.isDark ? "#1B1005" : "#47190E",
-            color: theme.isDark ? "#C5A059" : "#F9F2E7",
+            backgroundColor: theme.isDark ? theme.surface : theme.text,
+            color: theme.isDark ? theme.accent : theme.bg,
           }}
         >
           <span className="inline-flex items-center gap-1.5">
@@ -112,6 +125,7 @@ export function Header({ brand, onBrandSwitch }: HeaderProps) {
         >
           {(["brownie", "brownie-bag"] as BrandId[]).map((id) => {
             const isActive = brand === id;
+            const targetTheme = id === "brownie" ? brownieTheme : brownieBagTheme;
             return (
               <button
                 key={id}
@@ -121,11 +135,7 @@ export function Header({ brand, onBrandSwitch }: HeaderProps) {
                 onClick={() => handleSwitch(id)}
                 className="relative px-3 sm:px-5 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-xs font-semibold tracking-[0.12em] transition-colors duration-300"
                 style={{
-                  color: isActive
-                    ? id === "brownie"
-                      ? "#F8F6F2"
-                      : "#47190E"
-                    : theme.muted,
+                  color: isActive ? targetTheme.text : theme.muted,
                 }}
               >
                 {isActive && (
@@ -134,23 +144,56 @@ export function Header({ brand, onBrandSwitch }: HeaderProps) {
                     transition={{ type: "spring", stiffness: 380, damping: 32 }}
                     className="absolute inset-0 rounded-full shadow-sm"
                     style={{
-                      backgroundColor: id === "brownie" ? "#241608" : "#F9F2E7",
-                      border: `1px solid ${
-                        id === "brownie" ? "#C5A059" : "#B48349"
-                      }`,
+                      backgroundColor: targetTheme.bg,
+                      border: `1px solid ${targetTheme.accent}`,
                     }}
                   />
                 )}
                 <span className="relative z-10 whitespace-nowrap">
-                  {id === "brownie" ? "BROWNİE" : "BROWNIE BAG"}
+                  {targetTheme.displayName}
                 </span>
               </button>
             );
           })}
         </div>
 
-        {/* Right: Cart Button */}
+        {/* Right: Favorites + Cart Button */}
         <div className="flex items-center gap-2 shrink-0">
+          {onToggleFavoritesOnly && (
+            <button
+              type="button"
+              onClick={onToggleFavoritesOnly}
+              aria-label="Favorilerim"
+              title="Favorilerim"
+              className="relative inline-flex items-center justify-center p-2 sm:px-3 sm:py-2 rounded-full text-xs font-medium transition-all hover:scale-[1.03]"
+              style={{
+                backgroundColor: showFavoritesOnly ? theme.accent : theme.surface,
+                border: `1px solid ${showFavoritesOnly ? theme.accent : theme.border}`,
+                color: showFavoritesOnly
+                  ? theme.isDark
+                    ? "#241608"
+                    : "#F9F2E7"
+                  : theme.text,
+              }}
+            >
+              <Heart
+                className={`w-4 h-4 ${showFavoritesOnly ? "fill-current" : ""}`}
+                style={{
+                  color: showFavoritesOnly
+                    ? theme.isDark
+                      ? "#241608"
+                      : "#F9F2E7"
+                    : theme.accent,
+                }}
+              />
+              {favorites.length > 0 && (
+                <span className="ml-1 text-[10px] font-bold">
+                  {favorites.length}
+                </span>
+              )}
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => setIsCartOpen(true)}

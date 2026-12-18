@@ -9,9 +9,9 @@ import {
   Loader2,
 } from "lucide-react";
 import { BrandId, Product, ProductVariant } from "@/types";
-import { BRANDS } from "@/lib/brands";
 import { slugify } from "@/lib/utils";
 import { isCloudinaryConfigured, uploadToCloudinary } from "@/lib/cloudinary";
+import { useStore } from "@/context/StoreContext";
 
 interface ProductFormModalProps {
   initialProduct?: Product | null;
@@ -24,11 +24,13 @@ export function ProductFormModal({
   onClose,
   onSave,
 }: ProductFormModalProps) {
+  const { getBrandTheme } = useStore();
   const [brand, setBrand] = useState<BrandId>(
     initialProduct?.brand || "brownie"
   );
-  const brandCategories = BRANDS[brand].categories.filter(
-    (c) => c !== BRANDS[brand].allCategoryLabel
+  const activeBrandTheme = getBrandTheme(brand);
+  const brandCategories = activeBrandTheme.categories.filter(
+    (c) => c !== activeBrandTheme.allCategoryLabel
   );
 
   const [category, setCategory] = useState<string>(
@@ -61,10 +63,11 @@ export function ProductFormModal({
 
   const handleBrandChange = (nextBrand: BrandId) => {
     setBrand(nextBrand);
-    const cats = BRANDS[nextBrand].categories.filter(
-      (c) => c !== BRANDS[nextBrand].allCategoryLabel
+    const nextTheme = getBrandTheme(nextBrand);
+    const cats = nextTheme.categories.filter(
+      (c) => c !== nextTheme.allCategoryLabel
     );
-    setCategory(cats[0]);
+    setCategory(cats[0] || "");
   };
 
   const handleFileUpload = async (files: FileList | null) => {
@@ -192,7 +195,7 @@ export function ProductFormModal({
                         : "bg-[#2F1E0E] text-[#F8F6F2] border-[#C5A059]/25"
                     }`}
                   >
-                    {BRANDS[b].displayName}
+                    {getBrandTheme(b).displayName}
                   </button>
                 ))}
               </div>
