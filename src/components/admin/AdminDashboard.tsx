@@ -1644,26 +1644,6 @@ export function AdminDashboard() {
                   </div>
                 </div>
               </div>
-
-              {/* Quick Shortcut Banner to Theme Studio */}
-              <div className="bg-gradient-to-r from-[#1E1308] to-[#2F1E0E] text-white rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="space-y-1">
-                  <p className="text-sm font-semibold flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-[#C5A059]" />
-                    Canlı Tema Stüdyosu ile Sitenizi Özelleştirin
-                  </p>
-                  <p className="text-xs text-[#D6C7B5]">
-                    Masaüstü, tablet ve mobil için ayrı ayrı duyuru, sütun, animasyon, WhatsApp konumu ve renk paleti belirleyin.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("theme")}
-                  className="px-4 py-2 rounded-lg bg-[#C5A059] text-[#241608] text-xs font-semibold hover:brightness-110 transition-all shrink-0"
-                >
-                  Tema Stüdyosunu Aç
-                </button>
-              </div>
             </div>
           )}
 
