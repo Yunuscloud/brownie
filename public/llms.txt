@@ -1,0 +1,16 @@
+# BROWNIE & BROWNIE BAG
+
+> BROWNIE (el işçiliği lüks takı, bilezik, kolye, ateş kehribarı tesbih & özel koleksiyon) ve BROWNIE BAG (hakiki İtalyan deri omuz çantası, el çantası, crossbody ve cüzdan koleksiyonu) resmi online mağazası.
+
+## Markalar & Koleksiyonlar
+- [Ana Sayfa (Çift Vitrin)](https://brownie-lake.vercel.app/): BROWNIE ve BROWNIE BAG dünyaları arasında etkileşimli geçiş.
+- [BROWNIE Mağaza](https://brownie-lake.vercel.app/shop/brownie): Altın kaplama bilezik, kolye, kehribar tesbih ve özel seri aksesuarlar.
+- [BROWNIE BAG Mağaza](https://brownie-lake.vercel.app/shop/brownie-bag): Hakiki deri omuz çantası, el çantası, crossbody ve kartlıklar.
+
+## Sipariş, Kargo & Güven
+- Türkiye'nin 81 il ve tüm ilçelerine sigortalı kargo ile 1-3 iş günü içinde teslimat.
+- Özel hediye kutusunda gönderim; belirli tutar üzeri ücretsiz kargo.
+- IBAN / Havale & EFT, WhatsApp hızlı sipariş ve SSL güvenli ödeme altyapısı.
+- [İade & Değişim Koşulları](https://brownie-lake.vercel.app/iade-ve-degisim): 14 gün içinde kolay iade ve değişim.
+- [Mesafeli Satış Sözleşmesi](https://brownie-lake.vercel.app/mesafeli-satis)
+- [KVKK & Gizlilik Politikası](https://brownie-lake.vercel.app/kvkk)

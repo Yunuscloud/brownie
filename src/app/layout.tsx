@@ -72,9 +72,23 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const orgSchema = {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: "BROWNIE & BROWNIE BAG",
+    url: SITE_URL,
+    logo: `${SITE_URL}/logos/brownie-logo.png`,
+    description:
+      "BROWNIE el işçiliği takı, bilezik, kolye, tesbih koleksiyonu ve BROWNIE BAG lüks hakiki deri çanta dünyası.",
+  };
+
   return (
     <html lang="tr" className={`${cormorant.variable} ${jakarta.variable}`}>
       <body className="font-sans antialiased selection:bg-[#C5A059] selection:text-[#241608]">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(orgSchema) }}
+        />
         <StoreProvider>
           {children}
           <CartDrawer />

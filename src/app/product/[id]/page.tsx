@@ -59,5 +59,45 @@ export default async function ProductPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  return <ProductDetailClient productId={id} />;
+  const product = await fetchProductById(id);
+
+  const productSchema = product
+    ? {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        name: product.title,
+        description: product.description,
+        image: product.images,
+        brand: {
+          "@type": "Brand",
+          name: BRANDS[product.brand]?.displayName || "BROWNIE",
+        },
+        offers: {
+          "@type": "Offer",
+          priceCurrency: "TRY",
+          price:
+            typeof product.discountPrice === "number" &&
+            product.discountPrice > 0 &&
+            product.discountPrice < product.price
+              ? product.discountPrice
+              : product.price,
+          availability:
+            product.stock > 0
+              ? "https://schema.org/InStock"
+              : "https://schema.org/OutOfStock",
+        },
+      }
+    : null;
+
+  return (
+    <>
+      {productSchema && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema) }}
+        />
+      )}
+      <ProductDetailClient productId={id} />
+    </>
+  );
 }
