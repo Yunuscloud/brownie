@@ -123,6 +123,7 @@ export function AdminDashboard() {
 
   // Navigation & UI
   const [activeTab, setActiveTab] = useState<AdminTab>("dashboard");
+  const [themeDirty, setThemeDirty] = useState(false);
   const [productsMenuOpen, setProductsMenuOpen] = useState(true);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -298,12 +299,30 @@ export function AdminDashboard() {
     showToast(product.active ? "Ürün gizlendi." : "Ürün yayına alındı.");
   };
 
+  const switchTab = (nextTab: AdminTab) => {
+    if (activeTab === "theme" && nextTab !== "theme" && themeDirty) {
+      const ok = window.confirm(
+        "Tema & Görünüm bölümünde kaydedilmemiş değişiklikleriniz var. Kaydetmeden çıkmak istiyor musunuz?"
+      );
+      if (!ok) return;
+      setThemeDirty(false);
+    }
+    setActiveTab(nextTab);
+    setMobileMenuOpen(false);
+  };
+
   const handleQuickStockPriceSave = async (
     product: Product,
     nextStock: number,
-    nextPrice: number
+    nextPrice: number,
+    nextDiscountPrice: number | null
   ) => {
-    await saveProduct({ ...product, stock: nextStock, price: nextPrice });
+    await saveProduct({
+      ...product,
+      stock: nextStock,
+      price: nextPrice,
+      discountPrice: nextDiscountPrice,
+    });
     await loadAllData();
     await refreshProducts();
     showToast(`"${product.title}" stok/fiyat güncellendi.`);
@@ -801,10 +820,7 @@ export function AdminDashboard() {
           label="Giriş"
           active={activeTab === "dashboard"}
           collapsed={sidebarCollapsed}
-          onClick={() => {
-            setActiveTab("dashboard");
-            setMobileMenuOpen(false);
-          }}
+          onClick={() => switchTab("dashboard")}
         />
 
         {/* Expandable Ürünler Menu (like ikas) */}
@@ -813,7 +829,7 @@ export function AdminDashboard() {
             type="button"
             onClick={() => {
               if (sidebarCollapsed) {
-                setActiveTab("products");
+                switchTab("products");
               } else {
                 setProductsMenuOpen((v) => !v);
               }
@@ -840,10 +856,7 @@ export function AdminDashboard() {
             <div className="mt-1 ml-7 pl-2 border-l border-white/10 space-y-0.5">
               <button
                 type="button"
-                onClick={() => {
-                  setActiveTab("products");
-                  setMobileMenuOpen(false);
-                }}
+                onClick={() => switchTab("products")}
                 className={`w-full text-left px-3 py-2 rounded-lg text-xs transition-colors ${
                   activeTab === "products"
                     ? "text-white font-semibold bg-white/[0.08]"
@@ -854,10 +867,7 @@ export function AdminDashboard() {
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  setActiveTab("stock");
-                  setMobileMenuOpen(false);
-                }}
+                onClick={() => switchTab("stock")}
                 className={`w-full text-left px-3 py-2 rounded-lg text-xs transition-colors ${
                   activeTab === "stock"
                     ? "text-white font-semibold bg-white/[0.08]"
@@ -876,10 +886,7 @@ export function AdminDashboard() {
           badge={orders.length > 0 ? String(orders.length) : undefined}
           active={activeTab === "orders"}
           collapsed={sidebarCollapsed}
-          onClick={() => {
-            setActiveTab("orders");
-            setMobileMenuOpen(false);
-          }}
+          onClick={() => switchTab("orders")}
         />
 
         <SidebarItem
@@ -887,10 +894,7 @@ export function AdminDashboard() {
           label="İndirimler"
           active={activeTab === "discounts"}
           collapsed={sidebarCollapsed}
-          onClick={() => {
-            setActiveTab("discounts");
-            setMobileMenuOpen(false);
-          }}
+          onClick={() => switchTab("discounts")}
         />
 
         {/* Dedicated Theme & Layout Studio */}
@@ -901,30 +905,21 @@ export function AdminDashboard() {
             highlight
             active={activeTab === "theme"}
             collapsed={sidebarCollapsed}
-            onClick={() => {
-              setActiveTab("theme");
-              setMobileMenuOpen(false);
-            }}
+            onClick={() => switchTab("theme")}
           />
           <SidebarItem
             icon={Users}
-            label="Kullanıcılar"
+            label="Yöneticiler"
             active={activeTab === "users"}
             collapsed={sidebarCollapsed}
-            onClick={() => {
-              setActiveTab("users");
-              setMobileMenuOpen(false);
-            }}
+            onClick={() => switchTab("users")}
           />
           <SidebarItem
             icon={Settings}
             label="Ayarlar"
             active={activeTab === "settings"}
             collapsed={sidebarCollapsed}
-            onClick={() => {
-              setActiveTab("settings");
-              setMobileMenuOpen(false);
-            }}
+            onClick={() => switchTab("settings")}
           />
         </div>
 
@@ -1122,10 +1117,10 @@ export function AdminDashboard() {
                   <KpiBox
                     title="Onaylı Sipariş"
                     value={String(paidOrdersInRange.length)}
-                    badge="PayTR & Onaylı"
+                    badge="Kredi Kartı & Onaylı"
                   />
                   <KpiBox
-                    title="Onay Bekleyen (IBAN / WA)"
+                    title="Onay Bekleyen (IBAN / WhatsApp)"
                     value={String(pendingApprovalOrders.length)}
                     badge={formatPrice(pendingApprovalAmount)}
                   />
@@ -1159,8 +1154,8 @@ export function AdminDashboard() {
                         [
                           { id: "daily", label: "Günlük" },
                           { id: "weekly", label: "Haftalık" },
-                          { id: "this_month", label: "Bu Ay" },
-                          { id: "last_30_days", label: "Son 1 Ay" },
+                          { id: "this_month", label: "Bu Ay (Takvim)" },
+                          { id: "last_30_days", label: "Son 30 Gün" },
                           { id: "yearly", label: "Yıllık" },
                         ] as const
                       ).map((opt) => (
@@ -1695,7 +1690,96 @@ export function AdminDashboard() {
                 </div>
               </div>
 
-              <div className="overflow-x-auto">
+              {/* Mobile Touch-Friendly Product Cards (Zero horizontal cutoff on phones) */}
+              <div className="md:hidden divide-y divide-gray-100">
+                {filteredProducts.map((p) => (
+                  <div key={p.id} className="p-4 space-y-3">
+                    <div className="flex items-start gap-3">
+                      <img
+                        src={p.images[0]}
+                        alt={p.title}
+                        className="w-14 h-14 rounded-xl object-cover border border-gray-200 shrink-0"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-[#8A6228]">
+                          {p.brand === "brownie" ? "BROWNIE" : "BROWNIE BAG"} • {p.category}
+                        </p>
+                        <p className="text-sm font-semibold text-gray-900 line-clamp-2 mt-0.5">
+                          {p.title}
+                        </p>
+                        <div className="flex items-baseline gap-2 mt-1">
+                          <span className="text-sm font-bold text-gray-900">
+                            {formatPrice(p.discountPrice ?? p.price)}
+                          </span>
+                          {p.discountPrice && (
+                            <span className="text-xs text-gray-400 line-through">
+                              {formatPrice(p.price)}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 pt-1">
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                            p.stock <= 0
+                              ? "bg-red-50 text-red-700"
+                              : p.stock <= 5
+                              ? "bg-amber-50 text-amber-700"
+                              : "bg-emerald-50 text-emerald-700"
+                          }`}
+                        >
+                          {p.stock} adet
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleActive(p)}
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold ${
+                            p.active
+                              ? "bg-[#F5EFE6] text-[#8A6228]"
+                              : "bg-gray-100 text-gray-500"
+                          }`}
+                        >
+                          {p.active ? (
+                            <>
+                              <Eye className="w-3 h-3" /> Yayında
+                            </>
+                          ) : (
+                            <>
+                              <EyeOff className="w-3 h-3" /> Gizli
+                            </>
+                          )}
+                        </button>
+                      </div>
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingProduct(p);
+                            setModalOpen(true);
+                          }}
+                          className="px-2.5 py-1.5 rounded-lg bg-[#FAF6F0] text-[#8A6228] text-xs font-semibold inline-flex items-center gap-1"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                          <span>Düzenle</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteProduct(p)}
+                          className="p-1.5 rounded-lg text-red-600 bg-red-50"
+                          aria-label="Ürünü Sil"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop Table */}
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-gray-50 border-b border-gray-200 text-gray-500 uppercase text-[11px]">
                     <tr>
@@ -2125,8 +2209,14 @@ export function AdminDashboard() {
           {activeTab === "theme" && (
             <ThemeEditorPanel
               settings={settings}
-              onChange={setSettings}
-              onSave={() => handleSaveSettings()}
+              onChange={(next) => {
+                setSettings(next);
+                setThemeDirty(true);
+              }}
+              onSave={async () => {
+                await handleSaveSettings();
+                setThemeDirty(false);
+              }}
               saving={savingSettings}
             />
           )}
@@ -2666,13 +2756,29 @@ function QuickStockRow({
   onSave,
 }: {
   product: Product;
-  onSave: (p: Product, stock: number, price: number) => Promise<void>;
+  onSave: (
+    p: Product,
+    stock: number,
+    price: number,
+    discountPrice: number | null
+  ) => Promise<void>;
 }) {
   const [stock, setStock] = useState(product.stock);
   const [price, setPrice] = useState(product.price);
+  const [discountInput, setDiscountInput] = useState<string>(
+    product.discountPrice ? String(product.discountPrice) : ""
+  );
   const [saving, setSaving] = useState(false);
 
-  const dirty = stock !== product.stock || price !== product.price;
+  const parsedDiscount =
+    discountInput.trim() === "" || Number(discountInput) <= 0
+      ? null
+      : Number(discountInput);
+
+  const dirty =
+    stock !== product.stock ||
+    price !== product.price ||
+    parsedDiscount !== (product.discountPrice ?? null);
 
   return (
     <div className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -2695,18 +2801,33 @@ function QuickStockRow({
 
       <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 shrink-0">
         <div className="flex items-center gap-1.5">
-          <span className="text-[11px] text-gray-500">Fiyat (₺):</span>
+          <span className="text-[11px] text-gray-500">Normal (₺):</span>
           <input
             type="number"
+            min={0}
             value={price}
             onChange={(e) => setPrice(Number(e.target.value))}
             className="w-24 px-2.5 py-1.5 rounded-lg border border-gray-200 text-xs font-semibold"
           />
         </div>
         <div className="flex items-center gap-1.5">
+          <span className="text-[11px] text-[#8A6228] font-medium">
+            İndirimli (₺):
+          </span>
+          <input
+            type="number"
+            min={0}
+            placeholder="Yok"
+            value={discountInput}
+            onChange={(e) => setDiscountInput(e.target.value)}
+            className="w-24 px-2.5 py-1.5 rounded-lg border border-[#DDD4C6] bg-[#FAF6F0] text-xs font-semibold"
+          />
+        </div>
+        <div className="flex items-center gap-1.5">
           <span className="text-[11px] text-gray-500">Stok:</span>
           <input
             type="number"
+            min={0}
             value={stock}
             onChange={(e) => setStock(Number(e.target.value))}
             className="w-20 px-2.5 py-1.5 rounded-lg border border-gray-200 text-xs font-semibold"
@@ -2718,7 +2839,7 @@ function QuickStockRow({
           onClick={async () => {
             setSaving(true);
             try {
-              await onSave(product, stock, price);
+              await onSave(product, stock, price, parsedDiscount);
             } finally {
               setSaving(false);
             }

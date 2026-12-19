@@ -9,10 +9,16 @@ import { buildSupportWhatsAppUrl } from "@/lib/whatsapp";
 
 export function FloatingWhatsApp() {
   const pathname = usePathname();
-  const { activeBrand, settings, layout, copy, getBrandTheme } = useStore();
+  const { activeBrand, settings, layout, copy, getBrandTheme, isCartOpen } =
+    useStore();
 
-  // Hide on admin panel or when toggled off in Theme Studio
-  if (pathname?.startsWith("/admin") || !layout.showFloatingWhatsApp) {
+  // Hide on admin panel, checkout page, while cart drawer is open, or when toggled off
+  if (
+    pathname?.startsWith("/admin") ||
+    pathname?.startsWith("/odeme") ||
+    isCartOpen ||
+    !layout.showFloatingWhatsApp
+  ) {
     return null;
   }
 

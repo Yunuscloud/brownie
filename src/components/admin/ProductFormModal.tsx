@@ -424,7 +424,7 @@ export function ProductFormModal({
                   : "Cihazınızdan fotoğraf seçin veya sürükleyip bırakın"}
               </span>
               <span className="text-[11px] text-[#B5A592]">
-                Telefon &amp; bilgisayardan çoklu yükleme desteklenir • Otomatik WebP sıkıştırma
+                Telefon ve bilgisayardan çoklu fotoğraf yükleyebilirsiniz • Otomatik optimize edilir
               </span>
               <input
                 type="file"
@@ -448,7 +448,7 @@ export function ProductFormModal({
                 type="url"
                 value={manualImageUrl}
                 onChange={(e) => setManualImageUrl(e.target.value)}
-                placeholder="Veya görsel URL yapıştırın (https://...)"
+                placeholder="Veya fotoğraf bağlantısı yapıştırın..."
                 className="flex-1 px-3.5 py-2 rounded-xl bg-[#2F1E0E] border border-[#C5A059]/25 text-xs outline-none"
               />
               <button

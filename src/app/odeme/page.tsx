@@ -43,6 +43,7 @@ export default function CheckoutPage() {
     removeCoupon,
     discountAmount,
     clearCart,
+    hydrated,
   } = useStore();
 
   const theme = getBrandTheme(activeBrand);
@@ -82,7 +83,7 @@ export default function CheckoutPage() {
   );
   const [ibanCopied, setIbanCopied] = useState(false);
   const [ibanSenderNote, setIbanSenderNote] = useState("");
-  const [agreedTerms, setAgreedTerms] = useState(true);
+  const [agreedTerms, setAgreedTerms] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [orderCompleted, setOrderCompleted] = useState<{
@@ -382,6 +383,20 @@ export default function CheckoutPage() {
     );
   }
 
+  if (!hydrated) {
+    return (
+      <div
+        className="min-h-screen flex items-center justify-center p-6 transition-colors duration-500"
+        style={{ backgroundColor: theme.bg, color: theme.text }}
+      >
+        <Loader2
+          className="w-7 h-7 animate-spin"
+          style={{ color: theme.accent }}
+        />
+      </div>
+    );
+  }
+
   if (cart.length === 0) {
     return (
       <div
@@ -510,6 +525,7 @@ export default function CheckoutPage() {
                 </div>
               ) : (
                 <form
+                  noValidate
                   onSubmit={handleContinueToShipping}
                   className="mt-6 pl-0 sm:pl-10 space-y-6"
                 >
@@ -1174,24 +1190,23 @@ export default function CheckoutPage() {
                   </label>
 
                   <label
-                    className="flex items-start gap-3 p-4 rounded-2xl cursor-pointer transition-all"
+                    className="flex items-start gap-3 p-4 rounded-2xl cursor-not-allowed opacity-60 transition-all"
                     style={{
                       backgroundColor: theme.surface,
-                      border: `1px solid ${
-                        paymentMethod === "card" ? theme.accent : theme.border
-                      }`,
+                      border: `1px solid ${theme.border}`,
                     }}
                   >
                     <input
                       type="radio"
                       name="payment"
-                      checked={paymentMethod === "card"}
-                      onChange={() => setPaymentMethod("card")}
-                      className="mt-1"
+                      disabled
+                      checked={false}
+                      onChange={() => {}}
+                      className="mt-1 cursor-not-allowed"
                       style={{ accentColor: theme.accent }}
                     />
                     <div className="space-y-1">
-                      <p className="text-sm font-semibold flex items-center gap-2">
+                      <p className="text-sm font-semibold flex items-center gap-2 flex-wrap">
                         <CreditCard
                           className="w-4 h-4"
                           style={{ color: theme.accent }}
@@ -1205,12 +1220,14 @@ export default function CheckoutPage() {
                             border: `1px solid ${theme.border}`,
                           }}
                         >
-                          Yakında
+                          Yakında Aktif Olacak
                         </span>
                       </p>
                       <p className="text-xs opacity-75 leading-relaxed">
                         PayTR sanal POS entegrasyonu tamamlandığında tek çekim ve
-                        taksitli ödeme bu adımda aktif olacaktır.
+                        taksitli ödeme bu adımda aktif olacaktır. Şu an yukarıdaki
+                        IBAN veya WhatsApp seçeneğiyle siparişinizi hemen
+                        tamamlayabilirsiniz.
                       </p>
                     </div>
                   </label>
@@ -1312,20 +1329,22 @@ export default function CheckoutPage() {
                   className="flex items-center justify-between gap-4"
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div
-                      className="relative w-14 h-16 rounded-xl overflow-hidden shrink-0"
-                      style={{
-                        backgroundColor: theme.bg,
-                        border: `1px solid ${theme.border}`,
-                      }}
-                    >
-                      <img
-                        src={item.image}
-                        alt={item.title}
-                        className="w-full h-full object-cover"
-                      />
+                    <div className="relative w-14 h-16 shrink-0">
+                      <div
+                        className="w-full h-full rounded-xl overflow-hidden"
+                        style={{
+                          backgroundColor: theme.bg,
+                          border: `1px solid ${theme.border}`,
+                        }}
+                      >
+                        <img
+                          src={item.image}
+                          alt={item.title}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
                       <span
-                        className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center shadow"
+                        className="absolute -top-2 -right-2 w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center shadow z-10"
                         style={{
                           backgroundColor: theme.accent,
                           color: theme.isDark ? "#241608" : "#F9F2E7",

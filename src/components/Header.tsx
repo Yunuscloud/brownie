@@ -84,14 +84,14 @@ export function Header({
 
       {/* Main Navigation Row */}
       <div
-        className="mx-auto px-2.5 sm:px-6 lg:px-8 flex items-center justify-between gap-1.5 sm:gap-3"
+        className="mx-auto px-2 sm:px-6 lg:px-8 flex items-center justify-between gap-1 sm:gap-3"
         style={{
           maxWidth: `${layout.containerMaxWidth}px`,
           minHeight: `${Math.max(56, Math.min(layout.headerHeight, 96))}px`,
         }}
       >
         {/* Left: Split-Screen Home Button + Brand Logo */}
-        <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 shrink">
+        <div className="flex items-center gap-1 sm:gap-3 min-w-0 shrink">
           <Link
             href="/"
             title="Çift Vitrin Ana Sayfa"
@@ -106,18 +106,18 @@ export function Header({
 
           <Link
             href={`/shop/${brand}`}
-            className="flex items-center group shrink-0"
+            className="flex items-center group min-w-0 shrink"
           >
             <div
-              className="h-9 sm:h-11 max-w-[92px] sm:max-w-none flex items-center justify-center transition-transform duration-300 group-hover:scale-[1.02]"
+              className="h-7 sm:h-11 w-[74px] sm:w-auto flex items-center justify-start transition-transform duration-300 group-hover:scale-[1.02]"
               style={{
-                width: `${layout.logoWidth}px`,
+                maxWidth: `${layout.logoWidth}px`,
               }}
             >
               <img
                 src={theme.logo}
                 alt={theme.displayName}
-                className="h-full w-full object-contain"
+                className="h-full w-full object-contain object-left"
               />
             </div>
           </Link>
@@ -143,7 +143,7 @@ export function Header({
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => handleSwitch(id)}
-                className="relative px-2 sm:px-5 py-1.5 sm:py-2 rounded-full text-[9px] sm:text-xs font-semibold tracking-[0.06em] sm:tracking-[0.12em] transition-colors duration-300"
+                className="relative px-2 sm:px-5 py-1 sm:py-2 rounded-full text-[9px] sm:text-xs font-semibold tracking-[0.04em] sm:tracking-[0.12em] transition-colors duration-300"
                 style={{
                   color: isActive ? targetTheme.text : theme.muted,
                 }}

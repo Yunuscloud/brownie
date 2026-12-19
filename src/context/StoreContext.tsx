@@ -75,6 +75,7 @@ interface StoreContextValue {
   cartSubtotal: number;
   shippingCost: number;
   cartTotal: number;
+  hydrated: boolean;
 }
 
 const StoreContext = createContext<StoreContextValue | undefined>(undefined);
@@ -668,6 +669,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       cartSubtotal,
       shippingCost,
       cartTotal,
+      hydrated,
     }),
     [
       activeBrand,
@@ -700,6 +702,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       cartSubtotal,
       shippingCost,
       cartTotal,
+      hydrated,
     ]
   );
 

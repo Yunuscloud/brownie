@@ -570,14 +570,14 @@ export function ThemeEditorPanel({
   }[] = [
     {
       id: "split",
-      label: "Çift Vitrin (Giriş Ekranı)",
-      desc: "Sağa-sola kaydırma ekranı, görsel, saydamlık, buton & link",
+      label: "Açılış Ekranı (Çift Vitrin)",
+      desc: "İlk giriş ekranı, görsel, saydamlık, buton ve yönlendirme",
       icon: Columns2,
     },
     {
       id: "slides",
-      label: "Slaytlar (Üst Slider)",
-      desc: "Tıklanabilir üst slaytlar, yönlendirme, geçiş ve saydamlık",
+      label: "Üst Slaytlar (Vitrin Geçişi)",
+      desc: "Tıklanabilir üst kampanya görselleri, geçiş ve kaydırma",
       icon: Images,
     },
     {
@@ -588,20 +588,20 @@ export function ThemeEditorPanel({
     },
     {
       id: "hero",
-      label: "Hero & Marka İçeriği",
-      desc: "Hero düzeni, slogan, açıklama ve kapak fotoğrafı",
+      label: "Üst Kapak & Marka Yazıları",
+      desc: "Üst kapak düzeni, slogan, açıklama ve kapak fotoğrafı",
       icon: Type,
     },
     {
       id: "showcase",
       label: "Görsel Vitrini (Kolaj)",
-      desc: "Ana sayfa vitrin görselleri ve kategori linkleri",
+      desc: "Ana sayfa vitrin görselleri, yazı stili ve linkler",
       icon: ImageIcon,
     },
     {
       id: "cards",
       label: "Ürün Kartları & Animasyonlar",
-      desc: "Hover animasyonları, kart stili, sütun ve butonlar",
+      desc: "Üzerine gelince animasyon, kart stili, sütun ve butonlar",
       icon: Wand2,
     },
     {
@@ -612,8 +612,8 @@ export function ThemeEditorPanel({
     },
     {
       id: "footer",
-      label: "Alt Bilgi (Footer) & Alt Yazılar",
-      desc: "Güven şeridi, sütun başlıkları, yasal linkler ve telif yazısı",
+      label: "En Alt Bölüm & Alt Yazılar",
+      desc: "Güven şeridi, kargo limiti, sütun başlıkları ve telif yazısı",
       icon: PanelBottom,
     },
     {
@@ -640,8 +640,8 @@ export function ThemeEditorPanel({
 
   return (
     <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden flex flex-col">
-      {/* ==================== TOP STUDIO TOOLBAR ==================== */}
-      <div className="px-4 py-3 border-b border-[#E7E0D6] bg-[#FAF8F5] flex flex-wrap items-center justify-between gap-3">
+      {/* ==================== TOP STUDIO TOOLBAR (STICKY) ==================== */}
+      <div className="sticky top-0 z-20 px-4 py-3 border-b border-[#E7E0D6] bg-[#FAF8F5] flex flex-wrap items-center justify-between gap-3 shadow-xs">
         {/* Left: Brand Switcher */}
         <div className="flex items-center gap-2 flex-wrap">
           <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#241608] mr-1">
@@ -687,7 +687,7 @@ export function ThemeEditorPanel({
                   : "text-[#5C4938] hover:text-[#241608]"
               }`}
             >
-              Giriş (/)
+              Açılış Ekranı
             </button>
             <button
               type="button"
@@ -785,10 +785,11 @@ export function ThemeEditorPanel({
           <button
             type="button"
             onClick={handleResetDefaults}
-            title="Tüm Ayarları Sıfırla"
-            className="p-2 rounded-lg border border-[#DDD4C6] bg-white text-[#5C4938] hover:text-[#241608] hover:bg-[#F5F0E8]"
+            title="Tüm tema ayarlarını varsayılana sıfırla"
+            className="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg border border-red-200 bg-white text-red-600 hover:bg-red-50 text-xs font-semibold transition-colors"
           >
-            <RotateCcw className="w-4 h-4" />
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Sıfırla</span>
           </button>
 
           <button
@@ -1008,7 +1009,7 @@ export function ThemeEditorPanel({
                         onChange={(v) => updateBrand("splitOverlayOpacity", v)}
                       />
                       <RangeRow
-                        label="Arka Plan Yumuşatma (Blur)"
+                        label="Arka Plan Bulanıklığı"
                         value={brandOverride.splitImageBlur ?? 0}
                         min={0}
                         max={12}
@@ -1106,7 +1107,7 @@ export function ThemeEditorPanel({
                     </div>
 
                     <ToggleRow
-                      label="Fare & Parmakla Sürükleyerek Geçiş (Swipe)"
+                      label="Fare ve Parmakla Kaydırarak Geçiş"
                       checked={brandOverride.slideSwipeEnabled ?? true}
                       onChange={(v) => updateBrand("slideSwipeEnabled", v)}
                     />
@@ -1507,12 +1508,12 @@ export function ThemeEditorPanel({
                 {section === "hero" && (
                   <>
                     <OptionGrid
-                      label="Hero Görünüm Stili"
+                      label="Üst Kapak Görünüm Stili"
                       value={baseLayout.heroStyle || "editorial"}
                       options={[
-                        { value: "editorial", label: "Editoryal" },
+                        { value: "editorial", label: "Klasik Lüks" },
                         { value: "centered", label: "Ortalanmış" },
-                        { value: "minimal", label: "Minimal" },
+                        { value: "minimal", label: "Sade" },
                       ]}
                       onChange={(v) =>
                         updateGlobalLayout("heroStyle", v as HeroLayoutStyle)
@@ -1920,7 +1921,7 @@ export function ThemeEditorPanel({
                 {section === "cards" && (
                   <>
                     <OptionGrid
-                      label="Kart Hover Animasyonu (Mouse Üstüne Gelince)"
+                      label="Ürün Kartı Animasyonu (Fare Üzerine Gelince)"
                       value={baseLayout.cardHoverAnimation || "zoom"}
                       options={[
                         { value: "none", label: "Animasyon Yok" },
@@ -1985,7 +1986,7 @@ export function ThemeEditorPanel({
                     </div>
 
                     <OptionGrid
-                      label="Buton Hover Animasyonu"
+                      label="Buton Animasyonu (Fare Üzerine Gelince)"
                       value={baseLayout.buttonHoverAnimation || "shine"}
                       options={[
                         { value: "none", label: "Animasyon Yok" },
@@ -2912,9 +2913,9 @@ function LinkTargetPicker({
   const cleanPhone = (whatsappNumber || "905551234567").replace(/\D/g, "");
   const presets: { label: string; url: string }[] = [
     ...(allowEmpty ? [{ label: "Varsayılan (Kategori Filtrele)", url: "" }] : []),
-    { label: "BROWNIE Mağazası (/shop/brownie)", url: "/shop/brownie" },
+    { label: "BROWNIE Mağazası", url: "/shop/brownie" },
     {
-      label: "BROWNIE BAG Mağazası (/shop/brownie-bag)",
+      label: "BROWNIE BAG Mağazası",
       url: "/shop/brownie-bag",
     },
     ...categories.slice(1).map((cat) => ({
@@ -2928,8 +2929,8 @@ function LinkTargetPicker({
         label: `Ürün: ${p.title.slice(0, 34)}${p.title.length > 34 ? "..." : ""}`,
         url: `/product/${p.id}`,
       })),
-    { label: "Sepet Sayfası (/sepet)", url: "/sepet" },
-    { label: "Ödeme Ekranı (/odeme)", url: "/odeme" },
+    { label: "Sepet Sayfası", url: "/sepet" },
+    { label: "Ödeme Ekranı", url: "/odeme" },
     {
       label: "WhatsApp Sipariş Hattı",
       url: `https://wa.me/${cleanPhone}`,
