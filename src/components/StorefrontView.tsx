@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { Search, SlidersHorizontal } from "lucide-react";
 import { BrandId } from "@/types";
@@ -11,12 +11,14 @@ import { useStore } from "@/context/StoreContext";
 import { Header } from "./Header";
 import { Footer } from "./Footer";
 import { ProductCard } from "./ProductCard";
+import { HeroSlider } from "./HeroSlider";
 
 interface StorefrontViewProps {
   brand: BrandId;
 }
 
 export function StorefrontView({ brand }: StorefrontViewProps) {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const {
     products,
@@ -111,6 +113,14 @@ export function StorefrontView({ brand }: StorefrontViewProps) {
       />
 
       <main className="flex-1">
+        {/* Top Clickable Hero Slides (Managed from Admin -> Tema & Görünüm -> Slaytlar) */}
+        {!searchQuery.trim() && !showFavoritesOnly && (
+          <HeroSlider
+            brand={brand}
+            onSelectCategory={(cat) => setSelectedCategory(cat)}
+          />
+        )}
+
         {/* Editorial Hero Banner */}
         <section
           className="relative overflow-hidden border-b"
@@ -119,15 +129,30 @@ export function StorefrontView({ brand }: StorefrontViewProps) {
           {(layout.heroStyle || "editorial") !== "minimal" && (
             <>
               <div
-                className="absolute inset-0 bg-cover bg-center opacity-15"
-                style={{ backgroundImage: `url(${theme.heroImage})` }}
+                className="absolute inset-0 bg-cover bg-center transition-opacity duration-300"
+                style={{
+                  backgroundImage: `url(${theme.heroImage})`,
+                  opacity: Math.max(0, Math.min(100, theme.heroImageOpacity ?? 22)) / 100,
+                }}
               />
               <div
-                className="absolute inset-0"
+                className="absolute inset-0 transition-opacity duration-300"
                 style={{
                   background: theme.isDark
-                    ? "linear-gradient(135deg, rgba(36,22,8,0.94) 0%, rgba(47,30,14,0.78) 100%)"
-                    : "linear-gradient(135deg, rgba(249,242,231,0.95) 0%, rgba(241,230,214,0.82) 100%)",
+                    ? `linear-gradient(135deg, rgba(36,22,8,${Math.min(
+                        0.98,
+                        ((theme.heroOverlayOpacity ?? 82) + 8) / 100
+                      ).toFixed(2)}) 0%, rgba(47,30,14,${Math.max(
+                        0,
+                        ((theme.heroOverlayOpacity ?? 82) - 8) / 100
+                      ).toFixed(2)}) 100%)`
+                    : `linear-gradient(135deg, rgba(249,242,231,${Math.min(
+                        0.98,
+                        ((theme.heroOverlayOpacity ?? 82) + 8) / 100
+                      ).toFixed(2)}) 0%, rgba(241,230,214,${Math.max(
+                        0,
+                        ((theme.heroOverlayOpacity ?? 82) - 8) / 100
+                      ).toFixed(2)}) 100%)`,
                 }}
               />
             </>
@@ -215,6 +240,15 @@ export function StorefrontView({ brand }: StorefrontViewProps) {
                       key={tile.id}
                       type="button"
                       onClick={() => {
+                        const customLink = (tile.linkUrl || "").trim();
+                        if (customLink) {
+                          if (/^https?:\/\//i.test(customLink)) {
+                            window.open(customLink, "_blank", "noopener,noreferrer");
+                          } else {
+                            router.push(customLink);
+                          }
+                          return;
+                        }
                         if (
                           tile.category &&
                           theme.categories.includes(tile.category)
@@ -234,12 +268,26 @@ export function StorefrontView({ brand }: StorefrontViewProps) {
                         alt={tile.title}
                         loading="lazy"
                         className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                        style={{
+                          opacity:
+                            Math.max(0, Math.min(100, tile.imageOpacity ?? 100)) /
+                            100,
+                        }}
                       />
                       <div
                         className="absolute inset-0"
                         style={{
-                          background:
-                            "linear-gradient(180deg, rgba(0,0,0,0.05) 35%, rgba(18,10,4,0.82) 100%)",
+                          background: `linear-gradient(180deg, rgba(0,0,0,0.04) 30%, rgba(18,10,4,${(
+                            Math.max(
+                              0,
+                              Math.min(
+                                95,
+                                tile.overlayOpacity ??
+                                  theme.showcaseOverlayOpacity ??
+                                  78
+                              )
+                            ) / 100
+                          ).toFixed(2)}) 100%)`,
                         }}
                       />
                       <div className="relative z-10 h-full flex flex-col justify-end p-4 sm:p-5">

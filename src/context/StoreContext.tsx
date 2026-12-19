@@ -507,6 +507,27 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         subtitle: override.subtitle || base.subtitle,
         description: override.description || base.description,
         heroImage: override.heroImage || base.heroImage,
+        splitImage: override.splitImage || base.splitImage || override.heroImage || base.heroImage,
+        splitImageOpacity:
+          override.splitImageOpacity ?? base.splitImageOpacity ?? 38,
+        splitOverlayOpacity:
+          override.splitOverlayOpacity ?? base.splitOverlayOpacity ?? 74,
+        splitImageBlur: override.splitImageBlur ?? base.splitImageBlur ?? 0,
+        ctaText: override.ctaText || base.ctaText || "Koleksiyonu Gör",
+        ctaLink: override.ctaLink || base.ctaLink || `/shop/${brand}`,
+        heroImageOpacity:
+          override.heroImageOpacity ?? base.heroImageOpacity ?? 22,
+        heroOverlayOpacity:
+          override.heroOverlayOpacity ?? base.heroOverlayOpacity ?? 82,
+        showcaseOverlayOpacity:
+          override.showcaseOverlayOpacity ?? base.showcaseOverlayOpacity ?? 78,
+        showSlides: override.showSlides ?? base.showSlides ?? true,
+        slideAutoplaySeconds:
+          override.slideAutoplaySeconds ?? base.slideAutoplaySeconds ?? 5,
+        slideHeight: override.slideHeight ?? base.slideHeight ?? 420,
+        slideTransition:
+          override.slideTransition ?? base.slideTransition ?? "fade",
+        slides: override.slides ?? [],
         logo: override.logo || base.logo,
         bg,
         surface: override.surface || base.surface,

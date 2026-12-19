@@ -83,11 +83,24 @@ function mergeStoreSettings(partial?: Partial<StoreSettings>): StoreSettings {
     brownie: {
       ...rawBrownie,
       displayName: normalizeBrandSpelling(rawBrownie.displayName) || "BROWNIE",
+      splitImage:
+        rawBrownie.splitImage || DEFAULT_THEME_SETTINGS.brands.brownie.splitImage,
+      slides:
+        rawBrownie.slides !== undefined
+          ? rawBrownie.slides
+          : DEFAULT_THEME_SETTINGS.brands.brownie.slides,
     },
     "brownie-bag": {
       ...rawBrownieBag,
       displayName:
         normalizeBrandSpelling(rawBrownieBag.displayName) || "BROWNIE BAG",
+      splitImage:
+        rawBrownieBag.splitImage ||
+        DEFAULT_THEME_SETTINGS.brands["brownie-bag"].splitImage,
+      slides:
+        rawBrownieBag.slides !== undefined
+          ? rawBrownieBag.slides
+          : DEFAULT_THEME_SETTINGS.brands["brownie-bag"].slides,
     },
   };
   return {

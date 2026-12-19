@@ -25,6 +25,11 @@ import {
   PanelTop,
   MessageCircle,
   Wand2,
+  Columns2,
+  Images,
+  ArrowUp,
+  ArrowDown,
+  Link2,
 } from "lucide-react";
 import {
   BrandId,
@@ -36,14 +41,18 @@ import {
   DeviceThemeOverride,
   HeaderSurfaceStyle,
   HeroLayoutStyle,
+  HeroSlide,
+  Product,
   ShowcaseTile,
   SiteLayoutSettings,
+  SlideTransitionStyle,
   StoreSettings,
   WhatsAppButtonStyle,
   WhatsAppPosition,
 } from "@/types";
 import { DEFAULT_LAYOUT_SETTINGS, DEFAULT_THEME_SETTINGS } from "@/lib/seedData";
 import { uploadToCloudinary } from "@/lib/cloudinary";
+import { useStore } from "@/context/StoreContext";
 
 interface ThemeEditorPanelProps {
   settings: StoreSettings;
@@ -54,6 +63,8 @@ interface ThemeEditorPanelProps {
 
 type StudioSection =
   | "menu"
+  | "split"
+  | "slides"
   | "header"
   | "hero"
   | "showcase"
@@ -125,8 +136,10 @@ export function ThemeEditorPanel({
   onSave,
   saving,
 }: ThemeEditorPanelProps) {
+  const { products } = useStore();
   const [selectedBrand, setSelectedBrand] = useState<BrandId>("brownie");
   const [section, setSection] = useState<StudioSection>("menu");
+  const [previewPage, setPreviewPage] = useState<"shop" | "split">("shop");
   const [device, setDevice] = useState<DeviceKind>("desktop");
   const [mobileView, setMobileView] = useState<"editor" | "preview">("editor");
   const [newCategory, setNewCategory] = useState("");
@@ -193,6 +206,11 @@ export function ThemeEditorPanel({
   const showcaseTiles: ShowcaseTile[] =
     brandOverride.showcaseTiles ??
     DEFAULT_THEME_SETTINGS.brands[selectedBrand].showcaseTiles ??
+    [];
+
+  const heroSlides: HeroSlide[] =
+    brandOverride.slides ??
+    DEFAULT_THEME_SETTINGS.brands[selectedBrand].slides ??
     [];
 
   // Stream live draft settings & active preview device to the real scrollable iframe at 0ms latency!
@@ -398,12 +416,78 @@ export function ThemeEditorPanel({
     );
   };
 
+  const addHeroSlide = () => {
+    const newSlide: HeroSlide = {
+      id: `slide-${Date.now()}`,
+      title: "Yeni Kampanya & Koleksiyon",
+      subtitle: `${brandOverride.displayName} • ÖZEL SEÇKİ`,
+      buttonText: "Koleksiyonu Keşfet",
+      image: brandOverride.heroImage,
+      linkUrl: `/shop/${selectedBrand}`,
+      imageOpacity: 85,
+      overlayOpacity: 55,
+      textAlign: "left",
+      active: true,
+    };
+    updateBrand("slides", [...heroSlides, newSlide]);
+  };
+
+  const updateHeroSlide = (id: string, patch: Partial<HeroSlide>) => {
+    updateBrand(
+      "slides",
+      heroSlides.map((s) => (s.id === id ? { ...s, ...patch } : s))
+    );
+  };
+
+  const deleteHeroSlide = (id: string) => {
+    updateBrand(
+      "slides",
+      heroSlides.filter((s) => s.id !== id)
+    );
+  };
+
+  const moveHeroSlide = (index: number, delta: -1 | 1) => {
+    const target = index + delta;
+    if (target < 0 || target >= heroSlides.length) return;
+    const next = [...heroSlides];
+    const [moved] = next.splice(index, 1);
+    next.splice(target, 0, moved);
+    updateBrand("slides", next);
+  };
+
+  const selectSection = (nextSection: StudioSection) => {
+    setSection(nextSection);
+    if (nextSection === "split" && previewPage !== "split") {
+      setPreviewPage("split");
+      setIframeReady(false);
+    } else if (
+      nextSection !== "split" &&
+      nextSection !== "menu" &&
+      previewPage !== "shop"
+    ) {
+      setPreviewPage("shop");
+      setIframeReady(false);
+    }
+  };
+
   const studioSections: {
     id: Exclude<StudioSection, "menu">;
     label: string;
     desc: string;
     icon: React.ComponentType<{ className?: string }>;
   }[] = [
+    {
+      id: "split",
+      label: "Çift Vitrin (Giriş Ekranı)",
+      desc: "Sağa-sola kaydırma ekranı, görsel, saydamlık, buton & link",
+      icon: Columns2,
+    },
+    {
+      id: "slides",
+      label: "Slaytlar (Üst Slider)",
+      desc: "Tıklanabilir üst slaytlar, yönlendirme, geçiş ve saydamlık",
+      icon: Images,
+    },
     {
       id: "header",
       label: "Üst Menü & Duyuru",
@@ -468,7 +552,9 @@ export function ThemeEditorPanel({
                 type="button"
                 onClick={() => {
                   setSelectedBrand(b);
-                  setIframeReady(false);
+                  if (previewPage === "shop") {
+                    setIframeReady(false);
+                  }
                 }}
                 className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${
                   selectedBrand === b
@@ -479,6 +565,42 @@ export function ThemeEditorPanel({
                 {b === "brownie" ? "BROWNIE" : "BROWNIE BAG"}
               </button>
             ))}
+          </div>
+
+          {/* Preview Page Switcher: Entry Split-Screen (/) vs Brand Storefront (/shop/...) */}
+          <div className="inline-flex p-0.5 rounded-lg bg-[#EAE3D7]">
+            <button
+              type="button"
+              onClick={() => {
+                if (previewPage !== "split") {
+                  setPreviewPage("split");
+                  setIframeReady(false);
+                }
+              }}
+              className={`px-2.5 py-1.5 rounded-md text-xs font-semibold transition-all ${
+                previewPage === "split"
+                  ? "bg-white text-[#241608] shadow-sm"
+                  : "text-[#5C4938] hover:text-[#241608]"
+              }`}
+            >
+              Giriş (/)
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (previewPage !== "shop") {
+                  setPreviewPage("shop");
+                  setIframeReady(false);
+                }
+              }}
+              className={`px-2.5 py-1.5 rounded-md text-xs font-semibold transition-all ${
+                previewPage === "shop"
+                  ? "bg-white text-[#241608] shadow-sm"
+                  : "text-[#5C4938] hover:text-[#241608]"
+              }`}
+            >
+              Mağaza
+            </button>
           </div>
         </div>
 
@@ -547,7 +669,7 @@ export function ThemeEditorPanel({
         {/* Right: Actions */}
         <div className="flex items-center gap-2">
           <a
-            href={`/shop/${selectedBrand}`}
+            href={previewPage === "split" ? "/" : `/shop/${selectedBrand}`}
             target="_blank"
             rel="noopener noreferrer"
             className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#DDD4C6] bg-white text-xs font-medium text-[#3D2B1A] hover:bg-[#F5F0E8]"
@@ -617,12 +739,12 @@ export function ThemeEditorPanel({
               {studioSections.map((item) => {
                 const Icon = item.icon;
                 return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setSection(item.id)}
-                    className="w-full p-3.5 rounded-xl border border-[#EAE3D7] hover:border-[#C5A059] hover:bg-[#FAF6F0] transition-all flex items-center justify-between gap-3 text-left group"
-                  >
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => selectSection(item.id)}
+                      className="w-full p-3.5 rounded-xl border border-[#EAE3D7] hover:border-[#C5A059] hover:bg-[#FAF6F0] transition-all flex items-center justify-between gap-3 text-left group"
+                    >
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="w-9 h-9 rounded-lg bg-[#F5EFE6] group-hover:bg-[#241608] text-[#5C4938] group-hover:text-[#C5A059] flex items-center justify-center shrink-0 transition-colors">
                         <Icon className="w-4 h-4" />
@@ -664,6 +786,415 @@ export function ThemeEditorPanel({
               </div>
 
               <div className="p-4 space-y-5">
+                {/* ===== 0A. ÇİFT VİTRİN (GİRİŞ EKRANI - /) ===== */}
+                {section === "split" && (
+                  <>
+                    <div className="p-3 rounded-xl border border-[#EAE3D7] bg-[#FAF6F0] text-[11px] text-[#5C4938] leading-relaxed">
+                      Şu an giriş ekranının{" "}
+                      <strong className="text-[#241608]">
+                        {selectedBrand === "brownie"
+                          ? "Sol Tarafını (BROWNIE)"
+                          : "Sağ Tarafını (BROWNIE BAG)"}
+                      </strong>{" "}
+                      düzenliyorsunuz. Diğer tarafı düzenlemek için üstten marka seçin.
+                    </div>
+
+                    {/* Split-screen Logo */}
+                    <div className="space-y-2">
+                      <label className="text-xs font-semibold text-gray-700 block">
+                        Giriş Ekranı Logosu
+                      </label>
+                      <div className="flex items-center gap-3">
+                        <div
+                          className="w-20 h-12 rounded-lg p-1.5 flex items-center justify-center border border-gray-200 shrink-0"
+                          style={{ backgroundColor: brandOverride.bg }}
+                        >
+                          <img
+                            src={brandOverride.logo}
+                            alt="Logo"
+                            className="h-full w-full object-contain"
+                          />
+                        </div>
+                        <label className="flex-1 px-3 py-2 rounded-lg border border-dashed border-[#C5A059]/70 bg-[#FAF6F0] hover:bg-[#F2EAE0] text-xs font-semibold text-[#8A6228] text-center cursor-pointer inline-flex items-center justify-center gap-1.5">
+                          {uploadingKey === "split-logo" ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Upload className="w-3.5 h-3.5" />
+                          )}
+                          <span>Cihazdan Logo Yükle</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => {
+                              const f = e.target.files?.[0] || null;
+                              handleImageFileUpload("split-logo", f, (url) =>
+                                updateBrand("logo", url)
+                              );
+                              e.target.value = "";
+                            }}
+                          />
+                        </label>
+                      </div>
+                    </div>
+
+                    {/* Split-screen Background Photo */}
+                    <div className="space-y-2">
+                      <label className="text-xs font-semibold text-gray-700 block">
+                        Arka Plan Fotoğrafı ({brandOverride.displayName})
+                      </label>
+                      <div className="flex items-center gap-2.5">
+                        <img
+                          src={brandOverride.splitImage || brandOverride.heroImage}
+                          alt="Arka Plan"
+                          className="w-16 h-16 rounded-lg object-cover border border-gray-200 shrink-0"
+                        />
+                        <label className="flex-1 px-3 py-2.5 rounded-lg border border-dashed border-[#C5A059]/70 bg-[#FAF6F0] hover:bg-[#F2EAE0] text-xs font-semibold text-[#8A6228] cursor-pointer flex items-center justify-center gap-1.5">
+                          {uploadingKey === "split-bg" ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Upload className="w-3.5 h-3.5" />
+                          )}
+                          <span>Cihazdan Fotoğraf Yükle</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => {
+                              const f = e.target.files?.[0] || null;
+                              handleImageFileUpload("split-bg", f, (url) =>
+                                updateBrand("splitImage", url)
+                              );
+                              e.target.value = "";
+                            }}
+                          />
+                        </label>
+                      </div>
+                      <input
+                        type="text"
+                        value={brandOverride.splitImage || ""}
+                        onChange={(e) =>
+                          updateBrand("splitImage", e.target.value)
+                        }
+                        placeholder="Veya görsel URL yapıştırın..."
+                        className="w-full px-3 py-2 rounded-lg border border-gray-200 text-xs outline-none focus:border-[#A67C3B]"
+                      />
+                    </div>
+
+                    {/* Transparency / Opacity / Overlay / Blur Controls */}
+                    <div className="p-3 rounded-xl border border-[#EAE3D7] bg-[#FAF6F0] space-y-3">
+                      <span className="text-xs font-bold text-[#241608] block">
+                        Fotoğraf Saydamlığı &amp; Okunabilirlik
+                      </span>
+                      <RangeRow
+                        label="Fotoğraf Görünürlüğü (Saydamlık)"
+                        value={brandOverride.splitImageOpacity ?? 40}
+                        min={0}
+                        max={100}
+                        unit="%"
+                        onChange={(v) => updateBrand("splitImageOpacity", v)}
+                      />
+                      <RangeRow
+                        label="Yazı Arkası Perde / Karartma"
+                        value={brandOverride.splitOverlayOpacity ?? 74}
+                        min={0}
+                        max={95}
+                        unit="%"
+                        onChange={(v) => updateBrand("splitOverlayOpacity", v)}
+                      />
+                      <RangeRow
+                        label="Arka Plan Yumuşatma (Blur)"
+                        value={brandOverride.splitImageBlur ?? 0}
+                        min={0}
+                        max={12}
+                        unit="px"
+                        onChange={(v) => updateBrand("splitImageBlur", v)}
+                      />
+                    </div>
+
+                    {/* Text & CTA Controls */}
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-gray-700">
+                        Alt Başlık
+                      </label>
+                      <input
+                        type="text"
+                        value={brandOverride.subtitle}
+                        onChange={(e) =>
+                          updateBrand("subtitle", e.target.value)
+                        }
+                        className="w-full px-3 py-2 rounded-lg border border-gray-200 text-xs outline-none focus:border-[#A67C3B]"
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-gray-700">
+                        Açıklama Metni
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={brandOverride.description}
+                        onChange={(e) =>
+                          updateBrand("description", e.target.value)
+                        }
+                        className="w-full px-3 py-2 rounded-lg border border-gray-200 text-xs outline-none focus:border-[#A67C3B] resize-none"
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-gray-700">
+                        Buton Yazısı
+                      </label>
+                      <input
+                        type="text"
+                        value={brandOverride.ctaText || "Koleksiyonu Gör"}
+                        onChange={(e) => updateBrand("ctaText", e.target.value)}
+                        placeholder="Koleksiyonu Gör"
+                        className="w-full px-3 py-2 rounded-lg border border-gray-200 text-xs outline-none focus:border-[#A67C3B]"
+                      />
+                    </div>
+
+                    <LinkTargetPicker
+                      label="Butona Tıklanınca Yönlendirilecek Yer"
+                      value={brandOverride.ctaLink || `/shop/${selectedBrand}`}
+                      onChange={(url) => updateBrand("ctaLink", url)}
+                      brand={selectedBrand}
+                      categories={brandOverride.categories}
+                      products={products}
+                      whatsappNumber={settings.whatsappNumber}
+                    />
+                  </>
+                )}
+
+                {/* ===== 0B. SLAYTLAR (ÜST SLIDER) ===== */}
+                {section === "slides" && (
+                  <>
+                    <ToggleRow
+                      label="Mağaza Üst Slayt Alanını Göster"
+                      checked={brandOverride.showSlides ?? true}
+                      onChange={(v) => updateBrand("showSlides", v)}
+                    />
+
+                    <OptionGrid
+                      label="Slayt Geçiş Animasyonu"
+                      value={brandOverride.slideTransition || "fade"}
+                      options={[
+                        { value: "fade", label: "Yumuşak Geçiş" },
+                        { value: "slide", label: "Kaydırma" },
+                        { value: "zoom", label: "Sinematik Zoom" },
+                      ]}
+                      onChange={(v) =>
+                        updateBrand("slideTransition", v as SlideTransitionStyle)
+                      }
+                    />
+
+                    <OptionGrid
+                      label="Otomatik Geçiş Hızı"
+                      value={String(brandOverride.slideAutoplaySeconds ?? 5)}
+                      options={[
+                        { value: "0", label: "Manuel" },
+                        { value: "3", label: "3 Saniye" },
+                        { value: "5", label: "5 Saniye" },
+                        { value: "7", label: "7 Saniye" },
+                      ]}
+                      onChange={(v) =>
+                        updateBrand("slideAutoplaySeconds", Number(v))
+                      }
+                    />
+
+                    <RangeRow
+                      label="Slayt Yüksekliği"
+                      value={brandOverride.slideHeight ?? 420}
+                      min={280}
+                      max={580}
+                      unit="px"
+                      onChange={(v) => updateBrand("slideHeight", v)}
+                    />
+
+                    <div className="space-y-3 pt-1">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-semibold text-gray-700">
+                          Slaytlar ({heroSlides.length})
+                        </span>
+                        <button
+                          type="button"
+                          onClick={addHeroSlide}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#241608] text-white text-[11px] font-semibold hover:bg-[#3A2410]"
+                        >
+                          <Plus className="w-3 h-3" />
+                          <span>Yeni Slayt Ekle</span>
+                        </button>
+                      </div>
+
+                      {heroSlides.map((slide, idx) => (
+                        <div
+                          key={slide.id}
+                          className="p-3 rounded-xl border border-[#EAE3D7] bg-[#FAF8F5] space-y-2.5"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                              <span className="text-[11px] font-bold text-[#241608]">
+                                Slayt #{idx + 1}
+                              </span>
+                              <label className="inline-flex items-center gap-1 text-[10px] font-medium text-[#5C4938] cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={slide.active}
+                                  onChange={(e) =>
+                                    updateHeroSlide(slide.id, {
+                                      active: e.target.checked,
+                                    })
+                                  }
+                                  className="w-3.5 h-3.5 accent-[#241608]"
+                                />
+                                <span>Aktif</span>
+                              </label>
+                            </div>
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                disabled={idx === 0}
+                                onClick={() => moveHeroSlide(idx, -1)}
+                                className="p-1 rounded hover:bg-gray-200 disabled:opacity-30 text-gray-600"
+                                title="Yukarı Taşı"
+                              >
+                                <ArrowUp className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                disabled={idx === heroSlides.length - 1}
+                                onClick={() => moveHeroSlide(idx, 1)}
+                                className="p-1 rounded hover:bg-gray-200 disabled:opacity-30 text-gray-600"
+                                title="Aşağı Taşı"
+                              >
+                                <ArrowDown className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => deleteHeroSlide(slide.id)}
+                                className="p-1 text-red-500 hover:bg-red-50 rounded"
+                                title="Slaytı Sil"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2.5">
+                            <img
+                              src={slide.image}
+                              alt={slide.title}
+                              className="w-16 h-12 rounded-lg object-cover border border-gray-200 shrink-0"
+                            />
+                            <label className="flex-1 px-2.5 py-2 rounded-lg border border-dashed border-[#C5A059]/70 bg-white text-[11px] font-semibold text-[#8A6228] text-center cursor-pointer inline-flex items-center justify-center gap-1">
+                              {uploadingKey === slide.id ? (
+                                <Loader2 className="w-3 h-3 animate-spin" />
+                              ) : (
+                                <Upload className="w-3 h-3" />
+                              )}
+                              <span>Fotoğraf Yükle</span>
+                              <input
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                onChange={(e) => {
+                                  const f = e.target.files?.[0] || null;
+                                  handleImageFileUpload(slide.id, f, (url) =>
+                                    updateHeroSlide(slide.id, { image: url })
+                                  );
+                                  e.target.value = "";
+                                }}
+                              />
+                            </label>
+                          </div>
+
+                          <input
+                            type="text"
+                            value={slide.subtitle || ""}
+                            onChange={(e) =>
+                              updateHeroSlide(slide.id, {
+                                subtitle: e.target.value,
+                              })
+                            }
+                            placeholder="Üst etiket (örn: YENİ SEZON)"
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-gray-200 bg-white text-xs outline-none"
+                          />
+                          <input
+                            type="text"
+                            value={slide.title}
+                            onChange={(e) =>
+                              updateHeroSlide(slide.id, {
+                                title: e.target.value,
+                              })
+                            }
+                            placeholder="Slayt ana başlığı"
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-gray-200 bg-white text-xs font-medium outline-none"
+                          />
+                          <input
+                            type="text"
+                            value={slide.buttonText || ""}
+                            onChange={(e) =>
+                              updateHeroSlide(slide.id, {
+                                buttonText: e.target.value,
+                              })
+                            }
+                            placeholder="Buton yazısı (opsiyonel)"
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-gray-200 bg-white text-xs outline-none"
+                          />
+
+                          <LinkTargetPicker
+                            label="Slayta Tıklanınca Yönlendirilecek Yer"
+                            value={slide.linkUrl}
+                            onChange={(url) =>
+                              updateHeroSlide(slide.id, { linkUrl: url })
+                            }
+                            brand={selectedBrand}
+                            categories={brandOverride.categories}
+                            products={products}
+                            whatsappNumber={settings.whatsappNumber}
+                          />
+
+                          <OptionGrid
+                            label="Yazı Hizalama"
+                            value={slide.textAlign || "left"}
+                            options={[
+                              { value: "left", label: "Sola" },
+                              { value: "center", label: "Ortaya" },
+                              { value: "right", label: "Sağa" },
+                            ]}
+                            onChange={(v) =>
+                              updateHeroSlide(slide.id, {
+                                textAlign: v as "left" | "center" | "right",
+                              })
+                            }
+                          />
+
+                          <RangeRow
+                            label="Fotoğraf Saydamlığı"
+                            value={slide.imageOpacity ?? 85}
+                            min={10}
+                            max={100}
+                            unit="%"
+                            onChange={(v) =>
+                              updateHeroSlide(slide.id, { imageOpacity: v })
+                            }
+                          />
+                          <RangeRow
+                            label="Yazı Arkası Karartma"
+                            value={slide.overlayOpacity ?? 55}
+                            min={0}
+                            max={95}
+                            unit="%"
+                            onChange={(v) =>
+                              updateHeroSlide(slide.id, { overlayOpacity: v })
+                            }
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
+
                 {/* ===== 1. ÜST MENÜ & DUYURU ===== */}
                 {section === "header" && (
                   <>
@@ -931,6 +1462,28 @@ export function ThemeEditorPanel({
                       </label>
                     </div>
 
+                    <div className="p-3 rounded-xl border border-[#EAE3D7] bg-[#FAF6F0] space-y-3">
+                      <span className="text-xs font-bold text-[#241608] block">
+                        Hero Fotoğraf Saydamlığı
+                      </span>
+                      <RangeRow
+                        label="Fotoğraf Görünürlüğü"
+                        value={brandOverride.heroImageOpacity ?? 22}
+                        min={0}
+                        max={100}
+                        unit="%"
+                        onChange={(v) => updateBrand("heroImageOpacity", v)}
+                      />
+                      <RangeRow
+                        label="Yazı Arkası Perde / Karartma"
+                        value={brandOverride.heroOverlayOpacity ?? 82}
+                        min={0}
+                        max={95}
+                        unit="%"
+                        onChange={(v) => updateBrand("heroOverlayOpacity", v)}
+                      />
+                    </div>
+
                     <RangeRow
                       label={`Hero Başlık Boyutu (${DEVICE_LABELS[device]})`}
                       value={devHeroTitleSize}
@@ -973,6 +1526,17 @@ export function ThemeEditorPanel({
                         className="w-full px-3 py-2 rounded-lg border border-gray-200 text-xs outline-none focus:border-[#A67C3B]"
                       />
                     </div>
+
+                    <RangeRow
+                      label="Genel Vitrin Yazı Arkası Karartma"
+                      value={brandOverride.showcaseOverlayOpacity ?? 78}
+                      min={0}
+                      max={95}
+                      unit="%"
+                      onChange={(v) =>
+                        updateBrand("showcaseOverlayOpacity", v)
+                      }
+                    />
 
                     <div className="space-y-3">
                       <div className="flex items-center justify-between">
@@ -1063,16 +1627,53 @@ export function ThemeEditorPanel({
                             onChange={(e) =>
                               updateShowcaseTile(tile.id, {
                                 category: e.target.value,
+                                linkUrl: "",
                               })
                             }
                             className="w-full px-2.5 py-1.5 rounded-lg border border-gray-200 bg-white text-xs outline-none"
                           >
                             {brandOverride.categories.map((cat) => (
                               <option key={cat} value={cat}>
-                                Tıklanınca: {cat}
+                                Kategori Filtrele: {cat}
                               </option>
                             ))}
                           </select>
+                          <LinkTargetPicker
+                            label="Veya Özel Sayfa/Ürün Linki"
+                            value={tile.linkUrl || ""}
+                            onChange={(url) =>
+                              updateShowcaseTile(tile.id, { linkUrl: url })
+                            }
+                            brand={selectedBrand}
+                            categories={brandOverride.categories}
+                            products={products}
+                            whatsappNumber={settings.whatsappNumber}
+                            allowEmpty
+                          />
+                          <RangeRow
+                            label="Fotoğraf Saydamlığı"
+                            value={tile.imageOpacity ?? 100}
+                            min={10}
+                            max={100}
+                            unit="%"
+                            onChange={(v) =>
+                              updateShowcaseTile(tile.id, { imageOpacity: v })
+                            }
+                          />
+                          <RangeRow
+                            label="Kart Karartma"
+                            value={
+                              tile.overlayOpacity ??
+                              brandOverride.showcaseOverlayOpacity ??
+                              78
+                            }
+                            min={0}
+                            max={95}
+                            unit="%"
+                            onChange={(v) =>
+                              updateShowcaseTile(tile.id, { overlayOpacity: v })
+                            }
+                          />
                         </div>
                       ))}
                     </div>
@@ -1486,7 +2087,7 @@ export function ThemeEditorPanel({
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/80" />
               </div>
               <span className="px-2.5 py-0.5 rounded bg-white/10 text-[10px] font-mono truncate max-w-[240px]">
-                /shop/{selectedBrand} ({DEVICE_LABELS[device]})
+                {previewPage === "split" ? "/ (Çift Vitrin)" : `/shop/${selectedBrand}`} ({DEVICE_LABELS[device]})
               </span>
               <span className="text-[10px] text-emerald-400 font-semibold">
                 ● Canlı &amp; Kaydırılabilir
@@ -1503,8 +2104,12 @@ export function ThemeEditorPanel({
               )}
               <iframe
                 ref={iframeRef}
-                key={selectedBrand}
-                src={`/shop/${selectedBrand}?preview=1`}
+                key={previewPage === "split" ? "split-root" : `shop-${selectedBrand}`}
+                src={
+                  previewPage === "split"
+                    ? "/?preview=1"
+                    : `/shop/${selectedBrand}?preview=1`
+                }
                 title="Canlı Mağaza Önizlemesi"
                 onLoad={() => {
                   setIframeReady(true);
@@ -1641,5 +2246,92 @@ function ToggleRow({
         className="w-4 h-4 rounded accent-[#241608]"
       />
     </label>
+  );
+}
+
+function LinkTargetPicker({
+  label,
+  value,
+  onChange,
+  brand,
+  categories,
+  products,
+  whatsappNumber,
+  allowEmpty = false,
+}: {
+  label: string;
+  value: string;
+  onChange: (url: string) => void;
+  brand: BrandId;
+  categories: string[];
+  products: Product[];
+  whatsappNumber?: string;
+  allowEmpty?: boolean;
+}) {
+  const cleanPhone = (whatsappNumber || "905551234567").replace(/\D/g, "");
+  const presets: { label: string; url: string }[] = [
+    ...(allowEmpty ? [{ label: "Varsayılan (Kategori Filtrele)", url: "" }] : []),
+    { label: "BROWNIE Mağazası (/shop/brownie)", url: "/shop/brownie" },
+    {
+      label: "BROWNIE BAG Mağazası (/shop/brownie-bag)",
+      url: "/shop/brownie-bag",
+    },
+    ...categories.slice(1).map((cat) => ({
+      label: `Kategori: ${cat}`,
+      url: `/shop/${brand}?category=${encodeURIComponent(cat)}`,
+    })),
+    ...products
+      .filter((p) => p.active && p.brand === brand)
+      .slice(0, 12)
+      .map((p) => ({
+        label: `Ürün: ${p.title.slice(0, 34)}${p.title.length > 34 ? "..." : ""}`,
+        url: `/product/${p.id}`,
+      })),
+    { label: "Sepet Sayfası (/sepet)", url: "/sepet" },
+    { label: "Ödeme Ekranı (/odeme)", url: "/odeme" },
+    {
+      label: "WhatsApp Sipariş Hattı",
+      url: `https://wa.me/${cleanPhone}`,
+    },
+  ];
+
+  const isPreset = presets.some((p) => p.url === value);
+  const selectValue = isPreset ? value : "__custom__";
+
+  return (
+    <div className="space-y-1.5">
+      <label className="text-[11px] font-semibold text-[#3D2B1A] flex items-center gap-1">
+        <Link2 className="w-3 h-3 text-[#A67C3B]" />
+        <span>{label}</span>
+      </label>
+      <select
+        value={selectValue}
+        onChange={(e) => {
+          const next = e.target.value;
+          if (next === "__custom__") {
+            if (isPreset) onChange("https://");
+          } else {
+            onChange(next);
+          }
+        }}
+        className="w-full px-2.5 py-1.5 rounded-lg border border-gray-200 bg-white text-xs outline-none focus:border-[#A67C3B]"
+      >
+        {presets.map((p) => (
+          <option key={p.url || "empty"} value={p.url}>
+            {p.label}
+          </option>
+        ))}
+        <option value="__custom__">Özel Link / URL Gir...</option>
+      </select>
+      {selectValue === "__custom__" && (
+        <input
+          type="text"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder="/shop/brownie veya https://..."
+          className="w-full px-2.5 py-1.5 rounded-lg border border-[#C5A059] bg-white text-xs outline-none"
+        />
+      )}
+    </div>
   );
 }

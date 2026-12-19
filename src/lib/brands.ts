@@ -1,4 +1,4 @@
-import { BrandId, ShowcaseTile } from "@/types";
+import { BrandId, HeroSlide, ShowcaseTile, SlideTransitionStyle } from "@/types";
 
 export interface BrandConfig {
   id: BrandId;
@@ -18,6 +18,20 @@ export interface BrandConfig {
   allCategoryLabel: string;
   categories: string[];
   heroImage: string;
+  splitImage?: string;
+  splitImageOpacity?: number;
+  splitOverlayOpacity?: number;
+  splitImageBlur?: number;
+  ctaText?: string;
+  ctaLink?: string;
+  heroImageOpacity?: number;
+  heroOverlayOpacity?: number;
+  showcaseOverlayOpacity?: number;
+  showSlides?: boolean;
+  slideAutoplaySeconds?: number;
+  slideHeight?: number;
+  slideTransition?: SlideTransitionStyle;
+  slides?: HeroSlide[];
   showShowcase?: boolean;
   showcaseTitle?: string;
   showcaseTiles?: ShowcaseTile[];
@@ -49,7 +63,21 @@ export const BRANDS: Record<BrandId, BrandConfig> = {
       "Yüzük & Özel Seri",
     ],
     heroImage:
-      "https://images.unsplash.com/photo-1611591437281-460bfbe1220a?auto=format&fit=crop&w=1200&q=85",
+      "https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?auto=format&fit=crop&w=1400&q=85",
+    splitImage:
+      "https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?auto=format&fit=crop&w=1400&q=85",
+    splitImageOpacity: 42,
+    splitOverlayOpacity: 72,
+    splitImageBlur: 0,
+    ctaText: "Koleksiyonu Gör",
+    ctaLink: "/shop/brownie",
+    heroImageOpacity: 24,
+    heroOverlayOpacity: 82,
+    showcaseOverlayOpacity: 78,
+    showSlides: true,
+    slideAutoplaySeconds: 5,
+    slideHeight: 420,
+    slideTransition: "fade",
   },
   "brownie-bag": {
     id: "brownie-bag",
@@ -76,7 +104,21 @@ export const BRANDS: Record<BrandId, BrandConfig> = {
       "Cüzdan & Kartlık",
     ],
     heroImage:
-      "https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=1200&q=85",
+      "https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=1400&q=85",
+    splitImage:
+      "https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=1400&q=85",
+    splitImageOpacity: 36,
+    splitOverlayOpacity: 74,
+    splitImageBlur: 0,
+    ctaText: "Koleksiyonu Gör",
+    ctaLink: "/shop/brownie-bag",
+    heroImageOpacity: 22,
+    heroOverlayOpacity: 84,
+    showcaseOverlayOpacity: 78,
+    showSlides: true,
+    slideAutoplaySeconds: 5,
+    slideHeight: 420,
+    slideTransition: "fade",
   },
 };
 

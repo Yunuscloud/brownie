@@ -7,6 +7,18 @@ import { GripVertical, ChevronLeft, ChevronRight } from "lucide-react";
 import { BrandId } from "@/types";
 import { useStore } from "@/context/StoreContext";
 
+function hexWithOpacity(hex: string, opacityPercent: number): string {
+  const cleaned = hex.trim().replace("#", "");
+  const alpha = Math.max(0, Math.min(1, opacityPercent / 100));
+  if (!/^[0-9a-fA-F]{6}$/.test(cleaned)) {
+    return `rgba(36, 22, 8, ${alpha.toFixed(2)})`;
+  }
+  const r = parseInt(cleaned.slice(0, 2), 16);
+  const g = parseInt(cleaned.slice(2, 4), 16);
+  const b = parseInt(cleaned.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(2)})`;
+}
+
 export function SplitHero() {
   const router = useRouter();
   const { setActiveBrand, getBrandTheme } = useStore();
@@ -21,17 +33,37 @@ export function SplitHero() {
   const brownieBag = getBrandTheme("brownie-bag");
 
   const enterBrand = useCallback(
-    (brand: BrandId) => {
+    (brand: BrandId, customTarget?: string) => {
       if (enteringBrand) return;
+      const target =
+        (customTarget || "").trim() ||
+        (brand === "brownie" ? brownie.ctaLink : brownieBag.ctaLink) ||
+        `/shop/${brand}`;
+
+      if (/^https?:\/\//i.test(target)) {
+        window.open(target, "_blank", "noopener,noreferrer");
+        return;
+      }
+
       setActiveBrand(brand);
       setEnteringBrand(brand);
       setSplitPercent(brand === "brownie" ? 100 : 0);
       setTimeout(() => {
-        router.push(`/shop/${brand}`);
+        router.push(target);
       }, 420);
     },
-    [enteringBrand, router, setActiveBrand]
+    [enteringBrand, router, setActiveBrand, brownie.ctaLink, brownieBag.ctaLink]
   );
+
+  const brownieBgImage = brownie.splitImage || brownie.heroImage;
+  const brownieImgOpacity = Math.max(0, Math.min(100, brownie.splitImageOpacity ?? 42)) / 100;
+  const brownieOverlayPct = Math.max(0, Math.min(95, brownie.splitOverlayOpacity ?? 72));
+  const brownieBlur = Math.max(0, Math.min(12, brownie.splitImageBlur ?? 0));
+
+  const bagBgImage = brownieBag.splitImage || brownieBag.heroImage;
+  const bagImgOpacity = Math.max(0, Math.min(100, brownieBag.splitImageOpacity ?? 36)) / 100;
+  const bagOverlayPct = Math.max(0, Math.min(95, brownieBag.splitOverlayOpacity ?? 74));
+  const bagBlur = Math.max(0, Math.min(12, brownieBag.splitImageBlur ?? 0));
 
   const updateSplitFromClientX = useCallback((clientX: number) => {
     const el = containerRef.current;
@@ -83,14 +115,28 @@ export function SplitHero() {
       >
         {/* Subtle Editorial Background Image */}
         <div
-          className="absolute inset-0 bg-cover bg-center opacity-28"
-          style={{ backgroundImage: `url(${brownieBag.heroImage})` }}
+          className="absolute inset-0 bg-cover bg-center transition-all duration-300"
+          style={{
+            backgroundImage: `url(${bagBgImage})`,
+            opacity: bagImgOpacity,
+            filter: bagBlur > 0 ? `blur(${bagBlur}px)` : undefined,
+            transform: bagBlur > 0 ? "scale(1.06)" : undefined,
+          }}
         />
         {/* Calm Warm Cream Gradient Overlay */}
         <div
-          className="absolute inset-0"
+          className="absolute inset-0 transition-all duration-300"
           style={{
-            background: `linear-gradient(135deg, ${brownieBag.bg}D8 0%, ${brownieBag.surface}E6 55%, ${brownieBag.bg}F0 100%)`,
+            background: `linear-gradient(135deg, ${hexWithOpacity(
+              brownieBag.bg,
+              Math.max(0, bagOverlayPct - 8)
+            )} 0%, ${hexWithOpacity(
+              brownieBag.surface,
+              bagOverlayPct
+            )} 55%, ${hexWithOpacity(
+              brownieBag.bg,
+              Math.min(96, bagOverlayPct + 8)
+            )} 100%)`,
           }}
         />
 
@@ -129,14 +175,14 @@ export function SplitHero() {
             <div className="pt-2">
               <button
                 type="button"
-                onClick={() => enterBrand("brownie-bag")}
+                onClick={() => enterBrand("brownie-bag", brownieBag.ctaLink)}
                 className="px-6 sm:px-8 py-2.5 sm:py-3.5 text-xs sm:text-[13px] font-medium tracking-[0.14em] uppercase active:scale-[0.98] transition-all hover:opacity-90"
                 style={{
                   backgroundColor: brownieBag.text,
                   color: brownieBag.bg,
                 }}
               >
-                Koleksiyonu Gör
+                {brownieBag.ctaText || "Koleksiyonu Gör"}
               </button>
             </div>
           </motion.div>
@@ -155,14 +201,28 @@ export function SplitHero() {
       >
         {/* Subtle Editorial Background Image */}
         <div
-          className="absolute inset-0 bg-cover bg-center opacity-25"
-          style={{ backgroundImage: `url(${brownie.heroImage})` }}
+          className="absolute inset-0 bg-cover bg-center transition-all duration-300"
+          style={{
+            backgroundImage: `url(${brownieBgImage})`,
+            opacity: brownieImgOpacity,
+            filter: brownieBlur > 0 ? `blur(${brownieBlur}px)` : undefined,
+            transform: brownieBlur > 0 ? "scale(1.06)" : undefined,
+          }}
         />
         {/* Calm Espresso Gradient Overlay */}
         <div
-          className="absolute inset-0"
+          className="absolute inset-0 transition-all duration-300"
           style={{
-            background: `linear-gradient(135deg, ${brownie.bg}EB 0%, ${brownie.surface}D8 55%, ${brownie.bg}F2 100%)`,
+            background: `linear-gradient(135deg, ${hexWithOpacity(
+              brownie.bg,
+              Math.min(96, brownieOverlayPct + 6)
+            )} 0%, ${hexWithOpacity(
+              brownie.surface,
+              Math.max(0, brownieOverlayPct - 6)
+            )} 55%, ${hexWithOpacity(
+              brownie.bg,
+              Math.min(96, brownieOverlayPct + 8)
+            )} 100%)`,
           }}
         />
 
@@ -201,14 +261,14 @@ export function SplitHero() {
             <div className="pt-2">
               <button
                 type="button"
-                onClick={() => enterBrand("brownie")}
+                onClick={() => enterBrand("brownie", brownie.ctaLink)}
                 className="px-6 sm:px-8 py-2.5 sm:py-3.5 text-xs sm:text-[13px] font-medium tracking-[0.14em] uppercase active:scale-[0.98] transition-all hover:opacity-90"
                 style={{
                   backgroundColor: brownie.accent,
                   color: brownie.bg,
                 }}
               >
-                Koleksiyonu Gör
+                {brownie.ctaText || "Koleksiyonu Gör"}
               </button>
             </div>
           </motion.div>

@@ -62,12 +62,30 @@ export interface Order {
   createdAt: string;
 }
 
+export type SlideTransitionStyle = "fade" | "slide" | "zoom";
+
+export interface HeroSlide {
+  id: string;
+  title: string;
+  subtitle?: string;
+  buttonText?: string;
+  image: string;
+  linkUrl: string;
+  imageOpacity?: number; // 0 - 100
+  overlayOpacity?: number; // 0 - 95
+  textAlign?: "left" | "center" | "right";
+  active: boolean;
+}
+
 export interface ShowcaseTile {
   id: string;
   title: string;
   subtitle?: string;
   image: string;
   category?: string;
+  linkUrl?: string;
+  imageOpacity?: number; // 0 - 100
+  overlayOpacity?: number; // 0 - 95
 }
 
 export interface BrandThemeOverride {
@@ -83,6 +101,24 @@ export interface BrandThemeOverride {
   accent: string;
   muted: string;
   categories: string[];
+  // Entry Split-Screen (/) customization
+  splitImage?: string;
+  splitImageOpacity?: number; // 0 - 100
+  splitOverlayOpacity?: number; // 0 - 95
+  splitImageBlur?: number; // 0 - 12 px
+  ctaText?: string;
+  ctaLink?: string;
+  // Hero Banner & Showcase opacity customization
+  heroImageOpacity?: number; // 0 - 100
+  heroOverlayOpacity?: number; // 0 - 95
+  showcaseOverlayOpacity?: number; // 0 - 95
+  // Top Hero Slides
+  showSlides?: boolean;
+  slideAutoplaySeconds?: number; // 0 (manual) | 3 | 5 | 7
+  slideHeight?: number; // px (280 - 580)
+  slideTransition?: SlideTransitionStyle;
+  slides?: HeroSlide[];
+  // Editorial Showcase Collage
   showShowcase?: boolean;
   showcaseTitle?: string;
   showcaseTiles?: ShowcaseTile[];
