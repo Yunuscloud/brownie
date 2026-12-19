@@ -62,7 +62,18 @@ export interface Order {
   createdAt: string;
 }
 
-export type SlideTransitionStyle = "fade" | "slide" | "zoom";
+export type SlideTransitionStyle = "fade" | "slide" | "zoom" | "blur";
+
+export type ShowcaseTextPosition =
+  | "top-left"
+  | "top-center"
+  | "top-right"
+  | "center"
+  | "bottom-left"
+  | "bottom-center"
+  | "bottom-right";
+
+export type ShowcaseFontFamily = "serif" | "sans" | "mono";
 
 export interface HeroSlide {
   id: string;
@@ -86,6 +97,12 @@ export interface ShowcaseTile {
   linkUrl?: string;
   imageOpacity?: number; // 0 - 100
   overlayOpacity?: number; // 0 - 95
+  textPosition?: ShowcaseTextPosition;
+  fontFamily?: ShowcaseFontFamily;
+  titleSize?: number; // px (14 - 36)
+  subtitleSize?: number; // px (9 - 18)
+  titleColor?: string;
+  subtitleColor?: string;
 }
 
 export interface BrandThemeOverride {
@@ -126,7 +143,13 @@ export interface BrandThemeOverride {
 
 export type DeviceKind = "desktop" | "tablet" | "mobile";
 export type CardHoverAnimation = "zoom" | "lift" | "glow" | "tilt" | "minimal";
-export type ButtonHoverAnimation = "shine" | "scale" | "lift" | "invert";
+export type ButtonHoverAnimation =
+  | "none"
+  | "shine"
+  | "fill"
+  | "lift"
+  | "scale"
+  | "glow";
 export type WhatsAppPosition =
   | "bottom-right"
   | "bottom-left"
@@ -158,7 +181,9 @@ export interface DeviceThemeOverride {
 
 export interface SiteLayoutSettings {
   gridColumnsDesktop: 2 | 3 | 4;
+  gridColumnsTablet?: 2 | 3;
   gridColumnsMobile: 1 | 2;
+  activeGridColumns?: 1 | 2 | 3 | 4;
   cardBorderRadius: number; // px (0 - 32)
   cardGap: number; // px (8 - 40)
   cardPadding: number; // px (0 - 24)

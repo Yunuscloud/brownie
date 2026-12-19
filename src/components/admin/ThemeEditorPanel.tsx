@@ -46,6 +46,8 @@ import {
   HeroLayoutStyle,
   HeroSlide,
   Product,
+  ShowcaseFontFamily,
+  ShowcaseTextPosition,
   ShowcaseTile,
   SiteCopySettings,
   SiteLayoutSettings,
@@ -1072,19 +1074,45 @@ export function ThemeEditorPanel({
                 {/* ===== 0B. SLAYTLAR (ÜST SLIDER) ===== */}
                 {section === "slides" && (
                   <>
-                    <ToggleRow
-                      label="Mağaza Üst Slayt Alanını Göster"
-                      checked={brandOverride.showSlides ?? true}
-                      onChange={(v) => updateBrand("showSlides", v)}
-                    />
+                    <div className="p-3 rounded-xl border border-[#EAE3D7] bg-[#FAF6F0] flex items-center justify-between gap-3">
+                      <div>
+                        <p className="text-xs font-bold text-[#241608]">
+                          Üst Slayt Alanı
+                        </p>
+                        <p className="text-[11px] text-[#7A6857]">
+                          {brandOverride.showSlides ?? true
+                            ? "Mağaza üstünde aktif ve görünür"
+                            : "Slaytlar şu an mağazada gizli"}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateBrand(
+                            "showSlides",
+                            !(brandOverride.showSlides ?? true)
+                          )
+                        }
+                        className={`px-3.5 py-1.5 rounded-full text-[11px] font-bold transition-colors ${
+                          brandOverride.showSlides ?? true
+                            ? "bg-[#241608] text-[#C5A059]"
+                            : "bg-gray-200 text-gray-600"
+                        }`}
+                      >
+                        {brandOverride.showSlides ?? true
+                          ? "AÇIK • Kapat"
+                          : "KAPALI • Aç"}
+                      </button>
+                    </div>
 
                     <OptionGrid
                       label="Slayt Geçiş Animasyonu"
                       value={brandOverride.slideTransition || "fade"}
                       options={[
                         { value: "fade", label: "Yumuşak Geçiş" },
-                        { value: "slide", label: "Kaydırma" },
+                        { value: "slide", label: "Akıcı Kaydırma" },
                         { value: "zoom", label: "Sinematik Zoom" },
+                        { value: "blur", label: "Yumuşak Odak" },
                       ]}
                       onChange={(v) =>
                         updateBrand("slideTransition", v as SlideTransitionStyle)
@@ -1777,6 +1805,105 @@ export function ThemeEditorPanel({
                               updateShowcaseTile(tile.id, { overlayOpacity: v })
                             }
                           />
+
+                          {/* Typography, Position & Color Controls for Showcase Tile */}
+                          <div className="pt-2 border-t border-gray-200 space-y-2.5">
+                            <span className="text-[11px] font-bold text-[#241608] block">
+                              Yazı Konumu, Fontu, Boyutu &amp; Rengi
+                            </span>
+
+                            <div className="space-y-1">
+                              <span className="text-[10px] font-medium text-[#7A6857]">
+                                Yazı Konumu
+                              </span>
+                              <div className="grid grid-cols-3 gap-1">
+                                {(
+                                  [
+                                    { value: "top-left", label: "Sol Üst" },
+                                    { value: "top-center", label: "Orta Üst" },
+                                    { value: "top-right", label: "Sağ Üst" },
+                                    { value: "center", label: "Tam Orta" },
+                                    { value: "bottom-left", label: "Sol Alt" },
+                                    { value: "bottom-center", label: "Orta Alt" },
+                                    { value: "bottom-right", label: "Sağ Alt" },
+                                  ] as {
+                                    value: ShowcaseTextPosition;
+                                    label: string;
+                                  }[]
+                                ).map((pos) => (
+                                  <button
+                                    key={pos.value}
+                                    type="button"
+                                    onClick={() =>
+                                      updateShowcaseTile(tile.id, {
+                                        textPosition: pos.value,
+                                      })
+                                    }
+                                    className={`py-1 px-1.5 rounded-md text-[10px] font-semibold border transition-all ${
+                                      (tile.textPosition || "bottom-left") ===
+                                      pos.value
+                                        ? "bg-[#241608] text-[#F8F6F2] border-[#241608]"
+                                        : "bg-white text-[#3D2B1A] border-gray-200 hover:border-[#C5A059]"
+                                    }`}
+                                  >
+                                    {pos.label}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+
+                            <OptionGrid
+                              label="Yazı Tipi (Font)"
+                              value={tile.fontFamily || "serif"}
+                              options={[
+                                { value: "serif", label: "Lüks Serif" },
+                                { value: "sans", label: "Modern Sans" },
+                                { value: "mono", label: "Editorial Mono" },
+                              ]}
+                              onChange={(v) =>
+                                updateShowcaseTile(tile.id, {
+                                  fontFamily: v as ShowcaseFontFamily,
+                                })
+                              }
+                            />
+
+                            <RangeRow
+                              label="Başlık Boyutu"
+                              value={tile.titleSize ?? 20}
+                              min={14}
+                              max={36}
+                              unit="px"
+                              onChange={(v) =>
+                                updateShowcaseTile(tile.id, { titleSize: v })
+                              }
+                            />
+                            <RangeRow
+                              label="Alt Başlık Boyutu"
+                              value={tile.subtitleSize ?? 11}
+                              min={9}
+                              max={18}
+                              unit="px"
+                              onChange={(v) =>
+                                updateShowcaseTile(tile.id, { subtitleSize: v })
+                              }
+                            />
+                            <ColorRow
+                              label="Başlık Rengi"
+                              value={tile.titleColor || "#F8F6F2"}
+                              onChange={(v) =>
+                                updateShowcaseTile(tile.id, { titleColor: v })
+                              }
+                            />
+                            <ColorRow
+                              label="Alt Başlık Rengi"
+                              value={tile.subtitleColor || brandOverride.accent}
+                              onChange={(v) =>
+                                updateShowcaseTile(tile.id, {
+                                  subtitleColor: v,
+                                })
+                              }
+                            />
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -1808,10 +1935,12 @@ export function ThemeEditorPanel({
                       label="Buton Hover Animasyonu"
                       value={baseLayout.buttonHoverAnimation || "shine"}
                       options={[
-                        { value: "shine", label: "Parlama" },
-                        { value: "scale", label: "Büyüme" },
-                        { value: "lift", label: "Yükselme" },
-                        { value: "invert", label: "Yumuşak" },
+                        { value: "none", label: "Animasyon Yok" },
+                        { value: "shine", label: "Işık Süpürmesi" },
+                        { value: "fill", label: "Sürgülü Dolgu" },
+                        { value: "lift", label: "Yükselme & Gölge" },
+                        { value: "scale", label: "Elastik Büyüme" },
+                        { value: "glow", label: "Altın Hare" },
                       ]}
                       onChange={(v) =>
                         updateGlobalLayout(
@@ -1820,6 +1949,29 @@ export function ThemeEditorPanel({
                         )
                       }
                     />
+
+                    {/* Instant Interactive Hover Test Button */}
+                    <div className="p-3 rounded-xl border border-[#EAE3D7] bg-[#FAF6F0] space-y-2">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-[#7A6857] block">
+                        Seçili Buton Animasyonunu Test Et (Üstüne Gel)
+                      </span>
+                      <button
+                        type="button"
+                        className={`w-full py-2.5 px-4 text-xs font-semibold uppercase tracking-[0.14em] btn-anim-${
+                          baseLayout.buttonHoverAnimation || "shine"
+                        }`}
+                        style={{
+                          borderRadius: `${Math.min(
+                            baseLayout.buttonBorderRadius,
+                            14
+                          )}px`,
+                          backgroundColor: brandOverride.accent,
+                          color: "#241608",
+                        }}
+                      >
+                        Sepete Ekle Önizleme
+                      </button>
+                    </div>
 
                     <OptionGrid
                       label="Kart Yüzey Stili"
@@ -1841,6 +1993,8 @@ export function ThemeEditorPanel({
                       <div className="grid grid-cols-3 gap-2">
                         {(device === "mobile"
                           ? ([1, 2] as const)
+                          : device === "tablet"
+                          ? ([2, 3] as const)
                           : ([2, 3, 4] as const)
                         ).map((cols) => (
                           <button
@@ -2709,21 +2863,34 @@ function LinkTargetPicker({
   ];
 
   const isPreset = presets.some((p) => p.url === value);
-  const selectValue = isPreset ? value : "__custom__";
+  const [externalMode, setExternalMode] = useState<boolean>(
+    !isPreset && Boolean(value)
+  );
+
+  const showExternalInput = externalMode || (!isPreset && Boolean(value));
 
   return (
     <div className="space-y-1.5">
-      <label className="text-[11px] font-semibold text-[#3D2B1A] flex items-center gap-1">
-        <Link2 className="w-3 h-3 text-[#A67C3B]" />
-        <span>{label}</span>
+      <label className="text-[11px] font-semibold text-[#3D2B1A] flex items-center justify-between gap-1">
+        <span className="inline-flex items-center gap-1">
+          <Link2 className="w-3 h-3 text-[#A67C3B]" />
+          <span>{label}</span>
+        </span>
+        {showExternalInput && (
+          <span className="text-[10px] font-bold text-[#8A6228]">
+            Harici Site
+          </span>
+        )}
       </label>
       <select
-        value={selectValue}
+        value={showExternalInput ? "__external__" : value}
         onChange={(e) => {
           const next = e.target.value;
-          if (next === "__custom__") {
-            if (isPreset) onChange("https://");
+          if (next === "__external__") {
+            setExternalMode(true);
+            if (isPreset || !value) onChange("https://");
           } else {
+            setExternalMode(false);
             onChange(next);
           }
         }}
@@ -2734,16 +2901,41 @@ function LinkTargetPicker({
             {p.label}
           </option>
         ))}
-        <option value="__custom__">Özel Link / URL Gir...</option>
+        <option value="__external__">Başka Bir Siteye Yönlendir (Link Yapıştır)</option>
       </select>
-      {selectValue === "__custom__" && (
-        <input
-          type="text"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder="/shop/brownie veya https://..."
-          className="w-full px-2.5 py-1.5 rounded-lg border border-[#C5A059] bg-white text-xs outline-none"
-        />
+
+      {!showExternalInput ? (
+        <button
+          type="button"
+          onClick={() => {
+            setExternalMode(true);
+            if (isPreset || !value) onChange("https://");
+          }}
+          className="w-full py-1.5 px-2.5 rounded-lg border border-dashed border-[#C5A059]/75 bg-[#FAF6F0] hover:bg-[#F2EAE0] text-[11px] font-semibold text-[#8A6228] inline-flex items-center justify-center gap-1.5 transition-colors"
+        >
+          <ExternalLink className="w-3 h-3" />
+          <span>Başka Bir Siteye Yönlendir</span>
+        </button>
+      ) : (
+        <div className="space-y-1.5 p-2 rounded-lg bg-[#FAF6F0] border border-[#C5A059]/50">
+          <input
+            type="url"
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            placeholder="https://ornek-site.com"
+            className="w-full px-2.5 py-1.5 rounded-lg border border-[#C5A059] bg-white text-xs outline-none"
+          />
+          <button
+            type="button"
+            onClick={() => {
+              setExternalMode(false);
+              onChange(allowEmpty ? "" : `/shop/${brand}`);
+            }}
+            className="text-[10px] font-semibold text-[#7A6857] hover:text-[#241608] underline"
+          >
+            Site içi kategori / sayfaya dön
+          </button>
+        </div>
       )}
     </div>
   );

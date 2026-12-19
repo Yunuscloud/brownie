@@ -238,17 +238,68 @@ export function StorefrontView({ brand }: StorefrontViewProps) {
                         : "md:col-span-6 aspect-[16/8] md:min-h-[162px]"
                       : "md:col-span-6 lg:col-span-3 aspect-[4/3]";
 
+                  const textPos = tile.textPosition || "bottom-left";
+                  const posClasses =
+                    textPos === "top-left"
+                      ? "justify-start items-start text-left"
+                      : textPos === "top-center"
+                      ? "justify-start items-center text-center"
+                      : textPos === "top-right"
+                      ? "justify-start items-end text-right"
+                      : textPos === "center"
+                      ? "justify-center items-center text-center"
+                      : textPos === "bottom-center"
+                      ? "justify-end items-center text-center"
+                      : textPos === "bottom-right"
+                      ? "justify-end items-end text-right"
+                      : "justify-end items-start text-left";
+
+                  const fontClass =
+                    tile.fontFamily === "sans"
+                      ? "font-sans"
+                      : tile.fontFamily === "mono"
+                      ? "font-mono"
+                      : "font-serif";
+
+                  const overlayStrength =
+                    Math.max(
+                      0,
+                      Math.min(
+                        95,
+                        tile.overlayOpacity ??
+                          theme.showcaseOverlayOpacity ??
+                          78
+                      )
+                    ) / 100;
+
+                  const overlayGradient = textPos.startsWith("top")
+                    ? `linear-gradient(0deg, rgba(0,0,0,0.04) 30%, rgba(18,10,4,${overlayStrength.toFixed(2)}) 100%)`
+                    : textPos === "center"
+                    ? `radial-gradient(circle, rgba(18,10,4,${overlayStrength.toFixed(2)}) 0%, rgba(18,10,4,${(overlayStrength * 0.55).toFixed(2)}) 100%)`
+                    : `linear-gradient(180deg, rgba(0,0,0,0.04) 30%, rgba(18,10,4,${overlayStrength.toFixed(2)}) 100%)`;
+
                   return (
                     <button
                       key={tile.id}
                       type="button"
                       onClick={() => {
-                        const customLink = (tile.linkUrl || "").trim();
-                        if (customLink) {
-                          if (/^https?:\/\//i.test(customLink)) {
-                            window.open(customLink, "_blank", "noopener,noreferrer");
+                        const rawLink = (tile.linkUrl || "").trim();
+                        if (rawLink) {
+                          const normalized =
+                            rawLink.startsWith("/") ||
+                            /^https?:\/\//i.test(rawLink) ||
+                            rawLink.startsWith("mailto:") ||
+                            rawLink.startsWith("tel:")
+                              ? rawLink
+                              : `https://${rawLink}`;
+                          if (/^https?:\/\//i.test(normalized)) {
+                            window.open(
+                              normalized,
+                              "_blank",
+                              "noopener,noreferrer"
+                            );
                           } else {
-                            router.push(customLink);
+                            router.push(normalized);
                           }
                           return;
                         }
@@ -257,9 +308,18 @@ export function StorefrontView({ brand }: StorefrontViewProps) {
                           theme.categories.includes(tile.category)
                         ) {
                           setSelectedCategory(tile.category);
+                          const filterEl = document.querySelector<HTMLElement>(
+                            '[data-studio-section="categories"]'
+                          );
+                          if (filterEl) {
+                            filterEl.scrollIntoView({
+                              behavior: "smooth",
+                              block: "start",
+                            });
+                          }
                         }
                       }}
-                      className={`group relative overflow-hidden text-left transition-all ${spanClass}`}
+                      className={`group relative overflow-hidden transition-all ${spanClass}`}
                       style={{
                         borderRadius: `${layout.cardBorderRadius}px`,
                         backgroundColor: theme.surface,
@@ -279,30 +339,29 @@ export function StorefrontView({ brand }: StorefrontViewProps) {
                       />
                       <div
                         className="absolute inset-0"
-                        style={{
-                          background: `linear-gradient(180deg, rgba(0,0,0,0.04) 30%, rgba(18,10,4,${(
-                            Math.max(
-                              0,
-                              Math.min(
-                                95,
-                                tile.overlayOpacity ??
-                                  theme.showcaseOverlayOpacity ??
-                                  78
-                              )
-                            ) / 100
-                          ).toFixed(2)}) 100%)`,
-                        }}
+                        style={{ background: overlayGradient }}
                       />
-                      <div className="relative z-10 h-full flex flex-col justify-end p-4 sm:p-5">
+                      <div
+                        className={`relative z-10 h-full w-full flex flex-col p-4 sm:p-5 ${posClasses}`}
+                      >
                         {tile.subtitle && (
                           <span
-                            className="text-[10px] uppercase tracking-[0.18em] font-semibold mb-1"
-                            style={{ color: theme.accent }}
+                            className={`uppercase tracking-[0.18em] font-semibold mb-1 ${fontClass}`}
+                            style={{
+                              color: tile.subtitleColor || theme.accent,
+                              fontSize: `${tile.subtitleSize ?? 11}px`,
+                            }}
                           >
                             {tile.subtitle}
                           </span>
                         )}
-                        <span className="font-serif text-lg sm:text-xl font-semibold text-[#F8F6F2] leading-snug">
+                        <span
+                          className={`${fontClass} font-semibold leading-snug`}
+                          style={{
+                            color: tile.titleColor || "#F8F6F2",
+                            fontSize: `${tile.titleSize ?? 20}px`,
+                          }}
+                        >
                           {tile.title}
                         </span>
                       </div>
@@ -461,16 +520,13 @@ export function StorefrontView({ brand }: StorefrontViewProps) {
             </div>
           ) : (
             <div
-              className={`grid ${
-                layout.gridColumnsMobile === 1 ? "grid-cols-1" : "grid-cols-2"
-              } md:grid-cols-3 ${
-                layout.gridColumnsDesktop === 2
-                  ? "lg:grid-cols-2"
-                  : layout.gridColumnsDesktop === 3
-                  ? "lg:grid-cols-3"
-                  : "lg:grid-cols-4"
-              }`}
-              style={{ gap: `${layout.cardGap}px` }}
+              className="grid"
+              style={{
+                gridTemplateColumns: `repeat(${
+                  layout.activeGridColumns || layout.gridColumnsDesktop || 4
+                }, minmax(0, 1fr))`,
+                gap: `${layout.cardGap}px`,
+              }}
             >
               {filteredProducts.map((product, index) => (
                 <ProductCard key={product.id} product={product} index={index} />
@@ -542,7 +598,9 @@ export function StorefrontView({ brand }: StorefrontViewProps) {
                       </span>
                       <Link
                         href={`/product/${spotlight.id}`}
-                        className="px-6 py-3 text-xs font-semibold uppercase tracking-[0.15em] transition-opacity hover:opacity-85"
+                        className={`px-6 py-3 text-xs font-semibold uppercase tracking-[0.15em] btn-anim-${
+                          layout.buttonHoverAnimation || "shine"
+                        }`}
                         style={{
                           borderRadius: `${Math.min(layout.buttonBorderRadius, 12)}px`,
                           backgroundColor: theme.accent,

@@ -491,7 +491,40 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       ...DEFAULT_LAYOUT_SETTINGS,
       ...(rawSettings.theme?.layout || {}),
     };
-    if (!deviceOverride) return base;
+    const resolvedDesktop =
+      activeDevice === "desktop" &&
+      deviceOverride?.gridColumns &&
+      deviceOverride.gridColumns >= 2
+        ? (deviceOverride.gridColumns as 2 | 3 | 4)
+        : base.gridColumnsDesktop;
+    const resolvedTablet =
+      activeDevice === "tablet" &&
+      deviceOverride?.gridColumns &&
+      deviceOverride.gridColumns >= 2 &&
+      deviceOverride.gridColumns <= 3
+        ? (deviceOverride.gridColumns as 2 | 3)
+        : base.gridColumnsTablet || 2;
+    const resolvedMobile =
+      activeDevice === "mobile" &&
+      deviceOverride?.gridColumns &&
+      deviceOverride.gridColumns <= 2
+        ? (deviceOverride.gridColumns as 1 | 2)
+        : base.gridColumnsMobile;
+
+    const activeGridColumns: 1 | 2 | 3 | 4 =
+      activeDevice === "mobile"
+        ? resolvedMobile
+        : activeDevice === "tablet"
+        ? resolvedTablet
+        : resolvedDesktop;
+
+    if (!deviceOverride) {
+      return {
+        ...base,
+        gridColumnsTablet: resolvedTablet,
+        activeGridColumns,
+      };
+    }
     return {
       ...base,
       showAnnouncementBar:
@@ -500,18 +533,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       logoWidth: deviceOverride.logoWidth ?? base.logoWidth,
       heroTitleSize: deviceOverride.heroTitleSize ?? base.heroTitleSize,
       heroPaddingY: deviceOverride.heroPaddingY ?? base.heroPaddingY,
-      gridColumnsDesktop:
-        activeDevice === "desktop" &&
-        deviceOverride.gridColumns &&
-        deviceOverride.gridColumns >= 2
-          ? (deviceOverride.gridColumns as 2 | 3 | 4)
-          : base.gridColumnsDesktop,
-      gridColumnsMobile:
-        activeDevice === "mobile" &&
-        deviceOverride.gridColumns &&
-        deviceOverride.gridColumns <= 2
-          ? (deviceOverride.gridColumns as 1 | 2)
-          : base.gridColumnsMobile,
+      gridColumnsDesktop: resolvedDesktop,
+      gridColumnsTablet: resolvedTablet,
+      gridColumnsMobile: resolvedMobile,
+      activeGridColumns,
       cardGap: deviceOverride.cardGap ?? base.cardGap,
       cardBorderRadius:
         deviceOverride.cardBorderRadius ?? base.cardBorderRadius,

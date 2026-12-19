@@ -12,6 +12,20 @@ interface HeroSliderProps {
   onSelectCategory?: (cat: string) => void;
 }
 
+function normalizeLinkUrl(raw?: string): string {
+  const trimmed = (raw || "").trim();
+  if (!trimmed) return "";
+  if (
+    trimmed.startsWith("/") ||
+    /^https?:\/\//i.test(trimmed) ||
+    trimmed.startsWith("mailto:") ||
+    trimmed.startsWith("tel:")
+  ) {
+    return trimmed;
+  }
+  return `https://${trimmed}`;
+}
+
 export function HeroSlider({ brand, onSelectCategory }: HeroSliderProps) {
   const router = useRouter();
   const { getBrandTheme, layout } = useStore();
@@ -28,6 +42,7 @@ export function HeroSlider({ brand, onSelectCategory }: HeroSliderProps) {
   const transitionStyle = theme.slideTransition || "fade";
   const autoplaySec = theme.slideAutoplaySeconds ?? 5;
   const slideHeight = theme.slideHeight ?? 420;
+  const btnAnimClass = `btn-anim-${layout.buttonHoverAnimation || "shine"}`;
 
   const goTo = useCallback(
     (nextIdx: number, dir: number) => {
@@ -60,16 +75,20 @@ export function HeroSlider({ brand, onSelectCategory }: HeroSliderProps) {
   }
 
   const navigateSlide = (url?: string) => {
-    const target = (url || "").trim();
+    const target = normalizeLinkUrl(url);
     if (!target) return;
 
-    // External URL
-    if (/^https?:\/\//i.test(target) || target.startsWith("mailto:") || target.startsWith("tel:")) {
+    // External URL (including WhatsApp & any pasted website link)
+    if (
+      /^https?:\/\//i.test(target) ||
+      target.startsWith("mailto:") ||
+      target.startsWith("tel:")
+    ) {
       window.open(target, "_blank", "noopener,noreferrer");
       return;
     }
 
-    // Same-brand category shortcut so filtering feels instant
+    // Same-brand category shortcut: filter immediately AND smoothly scroll down to the filtered products!
     try {
       const parsed = new URL(target, window.location.origin);
       const cat = parsed.searchParams.get("category");
@@ -80,6 +99,12 @@ export function HeroSlider({ brand, onSelectCategory }: HeroSliderProps) {
         theme.categories.includes(cat)
       ) {
         onSelectCategory(cat);
+        const filterEl = document.querySelector<HTMLElement>(
+          '[data-studio-section="categories"]'
+        );
+        if (filterEl) {
+          filterEl.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
         return;
       }
     } catch {
@@ -89,8 +114,10 @@ export function HeroSlider({ brand, onSelectCategory }: HeroSliderProps) {
     router.push(target);
   };
 
-  const imgOpacity = Math.max(0, Math.min(100, activeSlide.imageOpacity ?? 85)) / 100;
-  const overlayAlpha = Math.max(0, Math.min(95, activeSlide.overlayOpacity ?? 55)) / 100;
+  const imgOpacity =
+    Math.max(0, Math.min(100, activeSlide.imageOpacity ?? 85)) / 100;
+  const overlayAlpha =
+    Math.max(0, Math.min(95, activeSlide.overlayOpacity ?? 55)) / 100;
   const align = activeSlide.textAlign || "left";
 
   const alignClasses =
@@ -99,6 +126,40 @@ export function HeroSlider({ brand, onSelectCategory }: HeroSliderProps) {
       : align === "right"
       ? "items-end text-right ml-auto"
       : "items-start text-left";
+
+  const slideVariants = {
+    enter: (dir: number) => {
+      if (transitionStyle === "slide") {
+        return { x: dir >= 0 ? "100%" : "-100%", opacity: 1, zIndex: 2 };
+      }
+      if (transitionStyle === "zoom") {
+        return { opacity: 0, scale: 1.09, zIndex: 2 };
+      }
+      if (transitionStyle === "blur") {
+        return { opacity: 0, filter: "blur(10px)", scale: 1.03, zIndex: 2 };
+      }
+      return { opacity: 0, zIndex: 2 };
+    },
+    center: {
+      x: "0%",
+      opacity: 1,
+      scale: 1,
+      filter: "blur(0px)",
+      zIndex: 2,
+    },
+    exit: (dir: number) => {
+      if (transitionStyle === "slide") {
+        return { x: dir >= 0 ? "-28%" : "28%", opacity: 0.35, zIndex: 1 };
+      }
+      if (transitionStyle === "zoom") {
+        return { opacity: 0, scale: 0.96, zIndex: 1 };
+      }
+      if (transitionStyle === "blur") {
+        return { opacity: 0, filter: "blur(6px)", zIndex: 1 };
+      }
+      return { opacity: 0, zIndex: 1 };
+    },
+  };
 
   return (
     <section
@@ -128,24 +189,19 @@ export function HeroSlider({ brand, onSelectCategory }: HeroSliderProps) {
           setTouchStartX(null);
         }}
       >
-        <AnimatePresence initial={false} mode="wait" custom={direction}>
+        {/* Seamless Simultaneous Crossfade / Push-Slide (NO dark flash!) */}
+        <AnimatePresence initial={false} custom={direction}>
           <motion.div
             key={activeSlide.id}
             custom={direction}
-            initial={
-              transitionStyle === "slide"
-                ? { opacity: 0.4, x: direction > 0 ? "8%" : "-8%" }
-                : transitionStyle === "zoom"
-                ? { opacity: 0, scale: 1.07 }
-                : { opacity: 0 }
-            }
-            animate={{ opacity: 1, x: 0, scale: 1 }}
-            exit={
-              transitionStyle === "slide"
-                ? { opacity: 0.4, x: direction > 0 ? "-8%" : "8%" }
-                : { opacity: 0 }
-            }
-            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+            variants={slideVariants}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            transition={{
+              duration: transitionStyle === "zoom" ? 0.8 : 0.68,
+              ease: [0.22, 1, 0.36, 1],
+            }}
             onClick={() => navigateSlide(activeSlide.linkUrl)}
             className="absolute inset-0 cursor-pointer"
           >
@@ -154,7 +210,9 @@ export function HeroSlider({ brand, onSelectCategory }: HeroSliderProps) {
               src={activeSlide.image}
               alt={activeSlide.title}
               className={`absolute inset-0 w-full h-full object-cover transition-transform duration-[4500ms] ease-out ${
-                transitionStyle === "zoom" ? "scale-105 group-hover:scale-110" : "group-hover:scale-[1.03]"
+                transitionStyle === "zoom"
+                  ? "scale-105 group-hover:scale-110"
+                  : "group-hover:scale-[1.03]"
               }`}
               style={{ opacity: imgOpacity }}
             />
@@ -165,16 +223,39 @@ export function HeroSlider({ brand, onSelectCategory }: HeroSliderProps) {
               style={{
                 background:
                   align === "center"
-                    ? `linear-gradient(180deg, rgba(16,10,4,${(overlayAlpha * 0.45).toFixed(2)}) 0%, rgba(16,10,4,${overlayAlpha.toFixed(2)}) 100%)`
+                    ? `linear-gradient(180deg, rgba(16,10,4,${(
+                        overlayAlpha * 0.45
+                      ).toFixed(2)}) 0%, rgba(16,10,4,${overlayAlpha.toFixed(
+                        2
+                      )}) 100%)`
                     : align === "right"
-                    ? `linear-gradient(270deg, rgba(16,10,4,${Math.min(0.95, overlayAlpha + 0.15).toFixed(2)}) 0%, rgba(16,10,4,${(overlayAlpha * 0.55).toFixed(2)}) 58%, rgba(16,10,4,0.12) 100%)`
-                    : `linear-gradient(90deg, rgba(16,10,4,${Math.min(0.95, overlayAlpha + 0.15).toFixed(2)}) 0%, rgba(16,10,4,${(overlayAlpha * 0.55).toFixed(2)}) 58%, rgba(16,10,4,0.12) 100%)`,
+                    ? `linear-gradient(270deg, rgba(16,10,4,${Math.min(
+                        0.95,
+                        overlayAlpha + 0.15
+                      ).toFixed(2)}) 0%, rgba(16,10,4,${(
+                        overlayAlpha * 0.55
+                      ).toFixed(2)}) 58%, rgba(16,10,4,0.12) 100%)`
+                    : `linear-gradient(90deg, rgba(16,10,4,${Math.min(
+                        0.95,
+                        overlayAlpha + 0.15
+                      ).toFixed(2)}) 0%, rgba(16,10,4,${(
+                        overlayAlpha * 0.55
+                      ).toFixed(2)}) 58%, rgba(16,10,4,0.12) 100%)`,
               }}
             />
 
-            {/* Slide Content */}
+            {/* Slide Content with subtle staggered entrance */}
             <div className="relative z-10 h-full w-full flex flex-col justify-end sm:justify-center px-14 sm:px-20 lg:px-24 py-10 sm:py-12">
-              <div className={`max-w-xl flex flex-col gap-3 ${alignClasses}`}>
+              <motion.div
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{
+                  duration: 0.55,
+                  delay: 0.12,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+                className={`max-w-xl flex flex-col gap-3 ${alignClasses}`}
+              >
                 {activeSlide.subtitle && (
                   <span
                     className="text-[10px] sm:text-xs font-semibold uppercase tracking-[0.22em]"
@@ -190,20 +271,28 @@ export function HeroSlider({ brand, onSelectCategory }: HeroSliderProps) {
 
                 {activeSlide.buttonText && (
                   <div className="pt-2">
-                    <span
-                      className="inline-flex items-center gap-2 px-5 sm:px-6 py-2.5 sm:py-3 text-[11px] sm:text-xs font-semibold uppercase tracking-[0.15em] transition-transform duration-300 group-hover:translate-x-0.5"
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigateSlide(activeSlide.linkUrl);
+                      }}
+                      className={`inline-flex items-center gap-2 px-5 sm:px-6 py-2.5 sm:py-3 text-[11px] sm:text-xs font-semibold uppercase tracking-[0.15em] ${btnAnimClass}`}
                       style={{
-                        borderRadius: `${Math.min(layout.buttonBorderRadius, 999)}px`,
+                        borderRadius: `${Math.min(
+                          layout.buttonBorderRadius,
+                          999
+                        )}px`,
                         backgroundColor: theme.accent,
                         color: "#241608",
                       }}
                     >
                       <span>{activeSlide.buttonText}</span>
                       <ArrowUpRight className="w-3.5 h-3.5" />
-                    </span>
+                    </button>
                   </div>
                 )}
-              </div>
+              </motion.div>
             </div>
           </motion.div>
         </AnimatePresence>

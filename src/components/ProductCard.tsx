@@ -83,14 +83,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
       ? "group-hover:scale-108"
       : "group-hover:scale-104";
 
-  const btnHoverClass =
-    btnAnim === "scale"
-      ? "hover:scale-[1.03]"
-      : btnAnim === "lift"
-      ? "hover:-translate-y-0.5 hover:shadow-lg"
-      : btnAnim === "invert"
-      ? "hover:opacity-90"
-      : "hover:brightness-110";
+  const btnHoverClass = `btn-anim-${btnAnim}`;
 
   const hasCardFrame =
     cardStyle === "bordered" || cardStyle === "elevated" || layout.cardPadding > 0;
@@ -298,7 +291,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
               type="button"
               disabled={outOfStock}
               onClick={handleQuickAdd}
-              className={`w-full py-2.5 px-3 text-[11px] sm:text-xs font-semibold uppercase tracking-[0.12em] flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed ${btnHoverClass}`}
+              className={`w-full py-2.5 px-3 text-[11px] sm:text-xs font-semibold uppercase tracking-[0.12em] flex items-center justify-center gap-1.5 active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed ${btnHoverClass}`}
               style={{
                 borderRadius: `${Math.min(layout.buttonBorderRadius, 14)}px`,
                 backgroundColor: outOfStock
