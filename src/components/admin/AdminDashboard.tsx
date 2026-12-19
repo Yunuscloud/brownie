@@ -765,13 +765,12 @@ export function AdminDashboard() {
       {/* Brand Header */}
       <div className="h-16 px-4 flex items-center justify-between border-b border-white/[0.06]">
         {!sidebarCollapsed && (
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-7 h-7 rounded-lg bg-[#C5A059] text-[#0C0C0E] flex items-center justify-center font-bold text-sm shrink-0">
-              B
-            </span>
-            <span className="text-white font-bold tracking-tight text-base truncate">
-              BROWNIE
-            </span>
+          <div className="flex items-center min-w-0">
+            <img
+              src="/logos/brownie-logo.png"
+              alt="BROWNIE"
+              className="h-7 w-auto max-w-[148px] object-contain object-left"
+            />
           </div>
         )}
         <button

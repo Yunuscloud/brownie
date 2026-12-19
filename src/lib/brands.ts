@@ -28,6 +28,7 @@ export interface BrandConfig {
   heroOverlayOpacity?: number;
   showcaseOverlayOpacity?: number;
   showSlides?: boolean;
+  slideSwipeEnabled?: boolean;
   slideAutoplaySeconds?: number;
   slideHeight?: number;
   slideTransition?: SlideTransitionStyle;
@@ -75,6 +76,7 @@ export const BRANDS: Record<BrandId, BrandConfig> = {
     heroOverlayOpacity: 82,
     showcaseOverlayOpacity: 78,
     showSlides: true,
+    slideSwipeEnabled: true,
     slideAutoplaySeconds: 5,
     slideHeight: 420,
     slideTransition: "fade",
@@ -116,6 +118,7 @@ export const BRANDS: Record<BrandId, BrandConfig> = {
     heroOverlayOpacity: 84,
     showcaseOverlayOpacity: 78,
     showSlides: true,
+    slideSwipeEnabled: true,
     slideAutoplaySeconds: 5,
     slideHeight: 420,
     slideTransition: "fade",

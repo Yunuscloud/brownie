@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronLeft, ChevronRight, ArrowUpRight } from "lucide-react";
@@ -35,13 +35,17 @@ export function HeroSlider({ brand, onSelectCategory }: HeroSliderProps) {
   const [index, setIndex] = useState(0);
   const [direction, setDirection] = useState(1);
   const [paused, setPaused] = useState(false);
-  const [touchStartX, setTouchStartX] = useState<number | null>(null);
+  const [dragOffsetX, setDragOffsetX] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+  const pointerStartXRef = useRef<number | null>(null);
+  const didDragRef = useRef<boolean>(false);
 
   const safeIndex = slides.length > 0 ? index % slides.length : 0;
   const activeSlide = slides[safeIndex];
   const transitionStyle = theme.slideTransition || "fade";
   const autoplaySec = theme.slideAutoplaySeconds ?? 5;
   const slideHeight = theme.slideHeight ?? 420;
+  const swipeEnabled = theme.slideSwipeEnabled ?? true;
   const btnAnimClass = `btn-anim-${layout.buttonHoverAnimation || "shine"}`;
 
   const goTo = useCallback(
@@ -168,25 +172,63 @@ export function HeroSlider({ brand, onSelectCategory }: HeroSliderProps) {
       style={{ maxWidth: `${layout.containerMaxWidth}px` }}
     >
       <div
-        className="relative w-full overflow-hidden select-none group"
+        className={`relative w-full overflow-hidden select-none group ${
+          swipeEnabled && slides.length > 1
+            ? isDragging
+              ? "cursor-grabbing"
+              : "cursor-grab"
+            : ""
+        }`}
         style={{
           height: `clamp(260px, 46vw, ${slideHeight}px)`,
           borderRadius: `${layout.cardBorderRadius}px`,
           backgroundColor: theme.surface,
           border: `1px solid ${theme.border}`,
+          touchAction: swipeEnabled ? "pan-y" : "auto",
         }}
         onMouseEnter={() => setPaused(true)}
-        onMouseLeave={() => setPaused(false)}
-        onTouchStart={(e) => setTouchStartX(e.touches[0]?.clientX ?? null)}
-        onTouchEnd={(e) => {
-          if (touchStartX === null) return;
-          const endX = e.changedTouches[0]?.clientX ?? touchStartX;
-          const delta = endX - touchStartX;
-          if (Math.abs(delta) > 40) {
+        onMouseLeave={() => {
+          setPaused(false);
+          if (isDragging) {
+            pointerStartXRef.current = null;
+            setIsDragging(false);
+            setDragOffsetX(0);
+          }
+        }}
+        onPointerDown={(e) => {
+          if (!swipeEnabled || slides.length <= 1) return;
+          // Ignore clicks directly on buttons so arrows/dots/CTA work cleanly
+          if ((e.target as HTMLElement).closest("button")) return;
+          pointerStartXRef.current = e.clientX;
+          didDragRef.current = false;
+          setIsDragging(true);
+          setDragOffsetX(0);
+          (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+        }}
+        onPointerMove={(e) => {
+          if (!isDragging || pointerStartXRef.current === null) return;
+          const delta = e.clientX - pointerStartXRef.current;
+          if (Math.abs(delta) > 8) {
+            didDragRef.current = true;
+          }
+          // Damped live drag feedback so user feels the slide respond under their finger/mouse
+          setDragOffsetX(Math.max(-90, Math.min(90, delta * 0.35)));
+        }}
+        onPointerUp={(e) => {
+          if (!isDragging || pointerStartXRef.current === null) return;
+          const delta = e.clientX - pointerStartXRef.current;
+          pointerStartXRef.current = null;
+          setIsDragging(false);
+          setDragOffsetX(0);
+          if (Math.abs(delta) >= 42) {
             if (delta < 0) handleNext();
             else handlePrev();
           }
-          setTouchStartX(null);
+        }}
+        onPointerCancel={() => {
+          pointerStartXRef.current = null;
+          setIsDragging(false);
+          setDragOffsetX(0);
         }}
       >
         {/* Seamless Simultaneous Crossfade / Push-Slide (NO dark flash!) */}
@@ -202,13 +244,23 @@ export function HeroSlider({ brand, onSelectCategory }: HeroSliderProps) {
               duration: transitionStyle === "zoom" ? 0.8 : 0.68,
               ease: [0.22, 1, 0.36, 1],
             }}
-            onClick={() => navigateSlide(activeSlide.linkUrl)}
+            style={{
+              x: isDragging ? dragOffsetX : 0,
+            }}
+            onClick={() => {
+              if (didDragRef.current) {
+                didDragRef.current = false;
+                return;
+              }
+              navigateSlide(activeSlide.linkUrl);
+            }}
             className="absolute inset-0 cursor-pointer"
           >
             {/* Background Photo with configurable opacity */}
             <img
               src={activeSlide.image}
               alt={activeSlide.title}
+              draggable={false}
               className={`absolute inset-0 w-full h-full object-cover transition-transform duration-[4500ms] ease-out ${
                 transitionStyle === "zoom"
                   ? "scale-105 group-hover:scale-110"

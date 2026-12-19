@@ -1105,6 +1105,12 @@ export function ThemeEditorPanel({
                       </button>
                     </div>
 
+                    <ToggleRow
+                      label="Fare & Parmakla Sürükleyerek Geçiş (Swipe)"
+                      checked={brandOverride.slideSwipeEnabled ?? true}
+                      onChange={(v) => updateBrand("slideSwipeEnabled", v)}
+                    />
+
                     <OptionGrid
                       label="Slayt Geçiş Animasyonu"
                       value={brandOverride.slideTransition || "fade"}

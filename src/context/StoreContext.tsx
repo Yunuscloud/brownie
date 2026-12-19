@@ -609,6 +609,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         showcaseOverlayOpacity:
           override.showcaseOverlayOpacity ?? base.showcaseOverlayOpacity ?? 78,
         showSlides: override.showSlides ?? base.showSlides ?? true,
+        slideSwipeEnabled:
+          override.slideSwipeEnabled ?? base.slideSwipeEnabled ?? true,
         slideAutoplaySeconds:
           override.slideAutoplaySeconds ?? base.slideAutoplaySeconds ?? 5,
         slideHeight: override.slideHeight ?? base.slideHeight ?? 420,

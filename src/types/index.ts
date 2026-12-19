@@ -131,6 +131,7 @@ export interface BrandThemeOverride {
   showcaseOverlayOpacity?: number; // 0 - 95
   // Top Hero Slides
   showSlides?: boolean;
+  slideSwipeEnabled?: boolean;
   slideAutoplaySeconds?: number; // 0 (manual) | 3 | 5 | 7
   slideHeight?: number; // px (280 - 580)
   slideTransition?: SlideTransitionStyle;

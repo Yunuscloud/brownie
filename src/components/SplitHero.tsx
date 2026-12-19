@@ -355,11 +355,11 @@ export function SplitHero() {
         </div>
       </section>
 
-      {/* ==================== TOP QUICK SWITCHER PILL (ALWAYS ACCESSIBLE) ==================== */}
+      {/* ==================== TOP QUICK SWITCHER PILL (DEAD-CENTER SEAM ON 50% DIVIDER) ==================== */}
       {!enteringBrand && (
         <div className="absolute top-4 sm:top-6 left-1/2 -translate-x-1/2 z-30">
           <div
-            className="flex items-center p-1 rounded-full backdrop-blur-md shadow-2xl"
+            className="grid grid-cols-2 gap-1 p-1 rounded-full backdrop-blur-md shadow-2xl min-w-[230px] sm:min-w-[296px]"
             style={{
               backgroundColor: `${brownie.bg}D9`,
               border: `1px solid ${brownie.accent}59`,
@@ -368,7 +368,7 @@ export function SplitHero() {
             <button
               type="button"
               onClick={() => enterBrand("brownie")}
-              className="px-3.5 sm:px-5 py-1.5 rounded-full text-[10px] sm:text-xs font-semibold tracking-[0.14em] transition-colors whitespace-nowrap"
+              className="px-3 sm:px-5 py-1.5 rounded-full text-[10px] sm:text-xs font-semibold tracking-[0.14em] transition-colors whitespace-nowrap text-center"
               style={{
                 color: brownie.text,
                 backgroundColor: brownie.bg,
@@ -380,7 +380,7 @@ export function SplitHero() {
             <button
               type="button"
               onClick={() => enterBrand("brownie-bag")}
-              className="px-3.5 sm:px-5 py-1.5 rounded-full text-[10px] sm:text-xs font-semibold tracking-[0.14em] ml-1 transition-colors whitespace-nowrap"
+              className="px-3 sm:px-5 py-1.5 rounded-full text-[10px] sm:text-xs font-semibold tracking-[0.14em] transition-colors whitespace-nowrap text-center"
               style={{
                 color: brownieBag.text,
                 backgroundColor: brownieBag.bg,
