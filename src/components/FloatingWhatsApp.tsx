@@ -9,7 +9,7 @@ import { buildSupportWhatsAppUrl } from "@/lib/whatsapp";
 
 export function FloatingWhatsApp() {
   const pathname = usePathname();
-  const { activeBrand, settings, layout, getBrandTheme } = useStore();
+  const { activeBrand, settings, layout, copy, getBrandTheme } = useStore();
 
   // Hide on admin panel or when toggled off in Theme Studio
   if (pathname?.startsWith("/admin") || !layout.showFloatingWhatsApp) {
@@ -35,6 +35,7 @@ export function FloatingWhatsApp() {
 
   return (
     <motion.a
+      data-studio-section="whatsapp"
       href={href}
       target="_blank"
       rel="noopener noreferrer"
@@ -70,9 +71,11 @@ export function FloatingWhatsApp() {
       {!isIconOnly && (
         <span className="hidden sm:flex flex-col leading-tight">
           <span className="text-[10px] uppercase tracking-[0.16em] opacity-80">
-            Hızlı Sipariş
+            {copy.whatsappTopLabel || "Hızlı Sipariş"}
           </span>
-          <span className="text-xs font-semibold">WhatsApp Destek</span>
+          <span className="text-xs font-semibold">
+            {copy.whatsappMainLabel || "WhatsApp Destek"}
+          </span>
         </span>
       )}
     </motion.a>

@@ -102,6 +102,7 @@ export function HeroSlider({ brand, onSelectCategory }: HeroSliderProps) {
 
   return (
     <section
+      data-studio-section="slides"
       className="mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-2"
       style={{ maxWidth: `${layout.containerMaxWidth}px` }}
     >

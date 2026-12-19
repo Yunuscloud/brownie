@@ -24,8 +24,10 @@ import {
 import {
   DEFAULT_ADMIN_USERS,
   DEFAULT_COUPONS,
+  DEFAULT_FOOTER_SETTINGS,
   DEFAULT_LAYOUT_SETTINGS,
   DEFAULT_SETTINGS,
+  DEFAULT_SITE_COPY,
   DEFAULT_THEME_SETTINGS,
   SEED_PRODUCTS,
 } from "./seedData";
@@ -121,6 +123,14 @@ function mergeStoreSettings(partial?: Partial<StoreSettings>): StoreSettings {
     theme: {
       layout: mergedLayout,
       brands: mergedBrands,
+      footer: {
+        ...DEFAULT_FOOTER_SETTINGS,
+        ...(partial?.theme?.footer || {}),
+      },
+      copy: {
+        ...DEFAULT_SITE_COPY,
+        ...(partial?.theme?.copy || {}),
+      },
       deviceOverrides: {
         desktop: { ...(partial?.theme?.deviceOverrides?.desktop || {}) },
         tablet: { ...(partial?.theme?.deviceOverrides?.tablet || {}) },

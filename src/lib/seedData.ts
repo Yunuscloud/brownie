@@ -1,7 +1,9 @@
 import {
   AdminUser,
   DiscountCoupon,
+  FooterSettings,
   Product,
+  SiteCopySettings,
   SiteLayoutSettings,
   SiteThemeSettings,
   StoreSettings,
@@ -37,8 +39,56 @@ export const DEFAULT_LAYOUT_SETTINGS: SiteLayoutSettings = {
   whatsappStyle: "pill",
 };
 
+export const DEFAULT_FOOTER_SETTINGS: FooterSettings = {
+  showTrustBar: true,
+  trust1Title: "Sigortalı Hızlı Kargo",
+  trust1Desc: "üzeri siparişlerde ücretsiz teslimat",
+  trust2Title: "Güvenli Alışveriş",
+  trust2Desc: "SSL korumalı ödeme ve güvenli sipariş altyapısı",
+  trust3Title: "Kişisel Concierge Sipariş",
+  trust3Desc: "WhatsApp üzerinden anında ürün fotoğrafı ve hızlı sipariş",
+  aboutText: "",
+  whatsappLinkLabel: "WhatsApp Sipariş Hattı",
+  instagramLinkLabel: "Instagram",
+  collectionsHeading: "Koleksiyonlar",
+  infoHeading: "Bilgi & Güven",
+  legalDistanceSalesLabel: "Mesafeli Satış Sözleşmesi",
+  legalReturnsLabel: "İade & Değişim Koşulları",
+  legalKvkkLabel: "KVKK & Gizlilik Politikası",
+  otherBrandHeading: "Diğer Dünyamız",
+  otherBrandButtonSuffix: "Keşfet",
+  copyrightText: "Tüm hakları saklıdır.",
+  splitViewLinkLabel: "Çift Vitrin",
+  adminLinkLabel: "Yönetim Paneli",
+};
+
+export const DEFAULT_SITE_COPY: SiteCopySettings = {
+  splitDragHint: "← Sağa / Sola Kaydırın →",
+  headerCartLabel: "Sepet",
+  searchPlaceholder: "Koleksiyonda ara...",
+  sortFeaturedLabel: "Öne Çıkanlar",
+  sortPriceAscLabel: "Fiyat: Artan",
+  sortPriceDescLabel: "Fiyat: Azalan",
+  addToCartLabel: "Sepete Ekle",
+  addedToCartLabel: "Sepete Eklendi",
+  outOfStockLabel: "Tükendi",
+  quickViewLabel: "İncele",
+  discountBadgeLabel: "Özel Fiyat",
+  featuredBadgeLabel: "Öne Çıkan",
+  emptyFilterTitle: "Bu filtreye uygun ürün bulunamadı.",
+  emptyFilterDesc:
+    "Farklı bir kategori seçebilir veya aramayı temizleyebilirsiniz.",
+  emptyFilterResetLabel: "Tüm Ürünleri Göster",
+  spotlightEyebrow: "İmza Parça",
+  spotlightButtonLabel: "Parçayı İncele",
+  whatsappTopLabel: "Hızlı Sipariş",
+  whatsappMainLabel: "WhatsApp Destek",
+};
+
 export const DEFAULT_THEME_SETTINGS: SiteThemeSettings = {
   layout: DEFAULT_LAYOUT_SETTINGS,
+  footer: DEFAULT_FOOTER_SETTINGS,
+  copy: DEFAULT_SITE_COPY,
   deviceOverrides: {
     desktop: {},
     tablet: {},

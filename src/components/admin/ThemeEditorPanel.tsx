@@ -30,6 +30,8 @@ import {
   ArrowUp,
   ArrowDown,
   Link2,
+  PanelBottom,
+  FileText,
 } from "lucide-react";
 import {
   BrandId,
@@ -39,18 +41,25 @@ import {
   CardSurfaceStyle,
   DeviceKind,
   DeviceThemeOverride,
+  FooterSettings,
   HeaderSurfaceStyle,
   HeroLayoutStyle,
   HeroSlide,
   Product,
   ShowcaseTile,
+  SiteCopySettings,
   SiteLayoutSettings,
   SlideTransitionStyle,
   StoreSettings,
   WhatsAppButtonStyle,
   WhatsAppPosition,
 } from "@/types";
-import { DEFAULT_LAYOUT_SETTINGS, DEFAULT_THEME_SETTINGS } from "@/lib/seedData";
+import {
+  DEFAULT_FOOTER_SETTINGS,
+  DEFAULT_LAYOUT_SETTINGS,
+  DEFAULT_SITE_COPY,
+  DEFAULT_THEME_SETTINGS,
+} from "@/lib/seedData";
 import { uploadToCloudinary } from "@/lib/cloudinary";
 import { useStore } from "@/context/StoreContext";
 
@@ -70,6 +79,8 @@ type StudioSection =
   | "showcase"
   | "cards"
   | "whatsapp"
+  | "footer"
+  | "copy"
   | "colors"
   | "categories";
 
@@ -147,10 +158,21 @@ export function ThemeEditorPanel({
   const [iframeReady, setIframeReady] = useState(false);
 
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const pendingScrollRef = useRef<string | null>(null);
 
   const baseLayout: SiteLayoutSettings = {
     ...DEFAULT_LAYOUT_SETTINGS,
     ...(settings.theme?.layout || {}),
+  };
+
+  const footerSettings: FooterSettings = {
+    ...DEFAULT_FOOTER_SETTINGS,
+    ...(settings.theme?.footer || {}),
+  };
+
+  const siteCopy: SiteCopySettings = {
+    ...DEFAULT_SITE_COPY,
+    ...(settings.theme?.copy || {}),
   };
 
   const currentDeviceOverride: DeviceThemeOverride =
@@ -231,27 +253,103 @@ export function ThemeEditorPanel({
     syncPreviewToIframe();
   }, [syncPreviewToIframe, iframeReady]);
 
+  const postScrollToIframe = useCallback((targetSection: string) => {
+    const win = iframeRef.current?.contentWindow;
+    if (!win) return;
+    win.postMessage(
+      {
+        type: "BROWNIE_PREVIEW_SCROLL",
+        section: targetSection,
+      },
+      window.location.origin
+    );
+  }, []);
+
+  const focusPreviewSection = useCallback(
+    (target: Exclude<StudioSection, "menu">) => {
+      if (target === "split") {
+        pendingScrollRef.current = null;
+        if (previewPage !== "split") {
+          setPreviewPage("split");
+          setIframeReady(false);
+        }
+        return;
+      }
+
+      const scrollTarget = target === "colors" ? "hero" : target;
+      if (previewPage !== "shop") {
+        pendingScrollRef.current = scrollTarget;
+        setPreviewPage("shop");
+        setIframeReady(false);
+      } else {
+        postScrollToIframe(scrollTarget);
+      }
+    },
+    [previewPage, postScrollToIframe]
+  );
+
   useEffect(() => {
     const onMsg = (e: MessageEvent) => {
       if (e.origin !== window.location.origin) return;
       if (e.data?.type === "BROWNIE_PREVIEW_READY") {
         setIframeReady(true);
         syncPreviewToIframe();
+        if (pendingScrollRef.current) {
+          const target = pendingScrollRef.current;
+          pendingScrollRef.current = null;
+          window.setTimeout(() => postScrollToIframe(target), 160);
+        }
       }
     };
     window.addEventListener("message", onMsg);
     return () => window.removeEventListener("message", onMsg);
-  }, [syncPreviewToIframe]);
+  }, [syncPreviewToIframe, postScrollToIframe]);
 
   const buildNextTheme = (
     nextLayout: SiteLayoutSettings,
     nextBrands: Record<BrandId, BrandThemeOverride>,
-    nextDeviceOverrides: Partial<Record<DeviceKind, DeviceThemeOverride>>
+    nextDeviceOverrides: Partial<Record<DeviceKind, DeviceThemeOverride>>,
+    nextFooter: FooterSettings = footerSettings,
+    nextCopy: SiteCopySettings = siteCopy
   ) => ({
     layout: nextLayout,
     brands: nextBrands,
     deviceOverrides: nextDeviceOverrides,
+    footer: nextFooter,
+    copy: nextCopy,
   });
+
+  const updateFooterSetting = <K extends keyof FooterSettings>(
+    key: K,
+    value: FooterSettings[K]
+  ) => {
+    onChange({
+      ...settings,
+      theme: buildNextTheme(
+        baseLayout,
+        getAllBrands(),
+        getAllDeviceOverrides(),
+        { ...footerSettings, [key]: value },
+        siteCopy
+      ),
+    });
+  };
+
+  const updateSiteCopy = <K extends keyof SiteCopySettings>(
+    key: K,
+    value: SiteCopySettings[K]
+  ) => {
+    onChange({
+      ...settings,
+      theme: buildNextTheme(
+        baseLayout,
+        getAllBrands(),
+        getAllDeviceOverrides(),
+        footerSettings,
+        { ...siteCopy, [key]: value }
+      ),
+    });
+  };
 
   const getAllBrands = (): Record<BrandId, BrandThemeOverride> => ({
     brownie: {
@@ -457,16 +555,8 @@ export function ThemeEditorPanel({
 
   const selectSection = (nextSection: StudioSection) => {
     setSection(nextSection);
-    if (nextSection === "split" && previewPage !== "split") {
-      setPreviewPage("split");
-      setIframeReady(false);
-    } else if (
-      nextSection !== "split" &&
-      nextSection !== "menu" &&
-      previewPage !== "shop"
-    ) {
-      setPreviewPage("shop");
-      setIframeReady(false);
+    if (nextSection !== "menu") {
+      focusPreviewSection(nextSection);
     }
   };
 
@@ -517,6 +607,18 @@ export function ThemeEditorPanel({
       label: "WhatsApp & Yüzen Buton",
       desc: "Konum (4 köşe), görünüm stili ve cihaza özel aç/kapa",
       icon: MessageCircle,
+    },
+    {
+      id: "footer",
+      label: "Alt Bilgi (Footer) & Alt Yazılar",
+      desc: "Güven şeridi, sütun başlıkları, yasal linkler ve telif yazısı",
+      icon: PanelBottom,
+    },
+    {
+      id: "copy",
+      label: "Tüm Site Metinleri & Butonlar",
+      desc: "Sepete Ekle, arama, sıralama, rozet ve buton yazıları",
+      icon: FileText,
     },
     {
       id: "colors",
@@ -742,6 +844,7 @@ export function ThemeEditorPanel({
                     <button
                       key={item.id}
                       type="button"
+                      onMouseEnter={() => focusPreviewSection(item.id)}
                       onClick={() => selectSection(item.id)}
                       className="w-full p-3.5 rounded-xl border border-[#EAE3D7] hover:border-[#C5A059] hover:bg-[#FAF6F0] transition-all flex items-center justify-between gap-3 text-left group"
                     >
@@ -1933,6 +2036,292 @@ export function ThemeEditorPanel({
                   </>
                 )}
 
+                {/* ===== 5B. ALT BİLGİ (FOOTER) & ALT YAZILAR ===== */}
+                {section === "footer" && (
+                  <>
+                    <ToggleRow
+                      label="Güven Şeridini Göster (Kargo / SSL / Concierge)"
+                      checked={footerSettings.showTrustBar}
+                      onChange={(v) => updateFooterSetting("showTrustBar", v)}
+                    />
+
+                    {footerSettings.showTrustBar && (
+                      <div className="p-3 rounded-xl border border-[#EAE3D7] bg-[#FAF6F0] space-y-2.5">
+                        <span className="text-xs font-bold text-[#241608] block">
+                          Üst Güven Şeridi Yazıları
+                        </span>
+                        <TextField
+                          label="1. Kutu Başlık (Kargo)"
+                          value={footerSettings.trust1Title}
+                          onChange={(v) => updateFooterSetting("trust1Title", v)}
+                        />
+                        <TextField
+                          label="1. Kutu Açıklama (Limitten sonraki yazı)"
+                          value={footerSettings.trust1Desc}
+                          onChange={(v) => updateFooterSetting("trust1Desc", v)}
+                        />
+                        <TextField
+                          label="2. Kutu Başlık (Güvenlik)"
+                          value={footerSettings.trust2Title}
+                          onChange={(v) => updateFooterSetting("trust2Title", v)}
+                        />
+                        <TextField
+                          label="2. Kutu Açıklama"
+                          value={footerSettings.trust2Desc}
+                          onChange={(v) => updateFooterSetting("trust2Desc", v)}
+                        />
+                        <TextField
+                          label="3. Kutu Başlık (Destek)"
+                          value={footerSettings.trust3Title}
+                          onChange={(v) => updateFooterSetting("trust3Title", v)}
+                        />
+                        <TextField
+                          label="3. Kutu Açıklama"
+                          value={footerSettings.trust3Desc}
+                          onChange={(v) => updateFooterSetting("trust3Desc", v)}
+                        />
+                      </div>
+                    )}
+
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold text-gray-700 block">
+                        Alt Bilgi Marka Açıklaması (Boşsa marka açıklaması kullanılır)
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={footerSettings.aboutText || ""}
+                        onChange={(e) =>
+                          updateFooterSetting("aboutText", e.target.value)
+                        }
+                        placeholder="Alt kısımda görünecek özel marka açıklaması..."
+                        className="w-full px-3 py-2 rounded-lg border border-gray-200 text-xs outline-none focus:border-[#A67C3B] resize-none"
+                      />
+                    </div>
+
+                    <div className="p-3 rounded-xl border border-[#EAE3D7] bg-[#FAF6F0] space-y-2.5">
+                      <span className="text-xs font-bold text-[#241608] block">
+                        Sütun Başlıkları &amp; Link Metinleri
+                      </span>
+                      <TextField
+                        label="WhatsApp Link Yazısı"
+                        value={footerSettings.whatsappLinkLabel}
+                        onChange={(v) =>
+                          updateFooterSetting("whatsappLinkLabel", v)
+                        }
+                      />
+                      <TextField
+                        label="Instagram Link Yazısı"
+                        value={footerSettings.instagramLinkLabel}
+                        onChange={(v) =>
+                          updateFooterSetting("instagramLinkLabel", v)
+                        }
+                      />
+                      <TextField
+                        label="1. Sütun Başlığı"
+                        value={footerSettings.collectionsHeading}
+                        onChange={(v) =>
+                          updateFooterSetting("collectionsHeading", v)
+                        }
+                      />
+                      <TextField
+                        label="2. Sütun Başlığı"
+                        value={footerSettings.infoHeading}
+                        onChange={(v) => updateFooterSetting("infoHeading", v)}
+                      />
+                      <TextField
+                        label="Mesafeli Satış Link Yazısı"
+                        value={footerSettings.legalDistanceSalesLabel}
+                        onChange={(v) =>
+                          updateFooterSetting("legalDistanceSalesLabel", v)
+                        }
+                      />
+                      <TextField
+                        label="İade & Değişim Link Yazısı"
+                        value={footerSettings.legalReturnsLabel}
+                        onChange={(v) =>
+                          updateFooterSetting("legalReturnsLabel", v)
+                        }
+                      />
+                      <TextField
+                        label="KVKK Link Yazısı"
+                        value={footerSettings.legalKvkkLabel}
+                        onChange={(v) =>
+                          updateFooterSetting("legalKvkkLabel", v)
+                        }
+                      />
+                      <TextField
+                        label="3. Sütun Başlığı (Diğer Marka)"
+                        value={footerSettings.otherBrandHeading}
+                        onChange={(v) =>
+                          updateFooterSetting("otherBrandHeading", v)
+                        }
+                      />
+                      <TextField
+                        label="Diğer Marka Buton Eki (örn: Keşfet)"
+                        value={footerSettings.otherBrandButtonSuffix}
+                        onChange={(v) =>
+                          updateFooterSetting("otherBrandButtonSuffix", v)
+                        }
+                      />
+                    </div>
+
+                    <div className="p-3 rounded-xl border border-[#EAE3D7] bg-[#FAF6F0] space-y-2.5">
+                      <span className="text-xs font-bold text-[#241608] block">
+                        En Alt Şerit &amp; Telif Yazısı
+                      </span>
+                      <TextField
+                        label="Telif Hakkı Metni"
+                        value={footerSettings.copyrightText}
+                        onChange={(v) =>
+                          updateFooterSetting("copyrightText", v)
+                        }
+                      />
+                      <TextField
+                        label="Çift Vitrin Link Yazısı"
+                        value={footerSettings.splitViewLinkLabel}
+                        onChange={(v) =>
+                          updateFooterSetting("splitViewLinkLabel", v)
+                        }
+                      />
+                      <TextField
+                        label="Yönetim Paneli Link Yazısı"
+                        value={footerSettings.adminLinkLabel}
+                        onChange={(v) =>
+                          updateFooterSetting("adminLinkLabel", v)
+                        }
+                      />
+                    </div>
+                  </>
+                )}
+
+                {/* ===== 5C. TÜM SİTE METİNLERİ & BUTONLAR ===== */}
+                {section === "copy" && (
+                  <>
+                    <div className="p-3 rounded-xl border border-[#EAE3D7] bg-[#FAF6F0] space-y-2.5">
+                      <span className="text-xs font-bold text-[#241608] block">
+                        Ürün Kartları &amp; Buton Yazıları
+                      </span>
+                      <TextField
+                        label="Sepete Ekle Butonu"
+                        value={siteCopy.addToCartLabel}
+                        onChange={(v) => updateSiteCopy("addToCartLabel", v)}
+                      />
+                      <TextField
+                        label="Sepete Eklendi Bildirimi"
+                        value={siteCopy.addedToCartLabel}
+                        onChange={(v) => updateSiteCopy("addedToCartLabel", v)}
+                      />
+                      <TextField
+                        label="Stok Yok / Tükendi Yazısı"
+                        value={siteCopy.outOfStockLabel}
+                        onChange={(v) => updateSiteCopy("outOfStockLabel", v)}
+                      />
+                      <TextField
+                        label="Hızlı İncele Butonu"
+                        value={siteCopy.quickViewLabel}
+                        onChange={(v) => updateSiteCopy("quickViewLabel", v)}
+                      />
+                      <TextField
+                        label="İndirim Rozeti"
+                        value={siteCopy.discountBadgeLabel}
+                        onChange={(v) =>
+                          updateSiteCopy("discountBadgeLabel", v)
+                        }
+                      />
+                      <TextField
+                        label="Öne Çıkan Rozeti"
+                        value={siteCopy.featuredBadgeLabel}
+                        onChange={(v) =>
+                          updateSiteCopy("featuredBadgeLabel", v)
+                        }
+                      />
+                    </div>
+
+                    <div className="p-3 rounded-xl border border-[#EAE3D7] bg-[#FAF6F0] space-y-2.5">
+                      <span className="text-xs font-bold text-[#241608] block">
+                        İmza Parça Vitrini &amp; WhatsApp
+                      </span>
+                      <TextField
+                        label="İmza Parça Üst Etiketi"
+                        value={siteCopy.spotlightEyebrow}
+                        onChange={(v) => updateSiteCopy("spotlightEyebrow", v)}
+                      />
+                      <TextField
+                        label="İmza Parça Butonu"
+                        value={siteCopy.spotlightButtonLabel}
+                        onChange={(v) =>
+                          updateSiteCopy("spotlightButtonLabel", v)
+                        }
+                      />
+                      <TextField
+                        label="Yüzen WhatsApp Üst Yazı"
+                        value={siteCopy.whatsappTopLabel}
+                        onChange={(v) => updateSiteCopy("whatsappTopLabel", v)}
+                      />
+                      <TextField
+                        label="Yüzen WhatsApp Ana Yazı"
+                        value={siteCopy.whatsappMainLabel}
+                        onChange={(v) => updateSiteCopy("whatsappMainLabel", v)}
+                      />
+                    </div>
+
+                    <div className="p-3 rounded-xl border border-[#EAE3D7] bg-[#FAF6F0] space-y-2.5">
+                      <span className="text-xs font-bold text-[#241608] block">
+                        Üst Menü, Arama, Sıralama &amp; Giriş İpucu
+                      </span>
+                      <TextField
+                        label="Üst Menü Sepet Yazısı"
+                        value={siteCopy.headerCartLabel}
+                        onChange={(v) => updateSiteCopy("headerCartLabel", v)}
+                      />
+                      <TextField
+                        label="Giriş Ekranı Kaydırma İpucu"
+                        value={siteCopy.splitDragHint}
+                        onChange={(v) => updateSiteCopy("splitDragHint", v)}
+                      />
+                      <TextField
+                        label="Arama Kutusu İpucu"
+                        value={siteCopy.searchPlaceholder}
+                        onChange={(v) => updateSiteCopy("searchPlaceholder", v)}
+                      />
+                      <TextField
+                        label="Sıralama: Öne Çıkanlar"
+                        value={siteCopy.sortFeaturedLabel}
+                        onChange={(v) => updateSiteCopy("sortFeaturedLabel", v)}
+                      />
+                      <TextField
+                        label="Sıralama: Fiyat Artan"
+                        value={siteCopy.sortPriceAscLabel}
+                        onChange={(v) => updateSiteCopy("sortPriceAscLabel", v)}
+                      />
+                      <TextField
+                        label="Sıralama: Fiyat Azalan"
+                        value={siteCopy.sortPriceDescLabel}
+                        onChange={(v) =>
+                          updateSiteCopy("sortPriceDescLabel", v)
+                        }
+                      />
+                      <TextField
+                        label="Ürün Bulunamadı Başlığı"
+                        value={siteCopy.emptyFilterTitle}
+                        onChange={(v) => updateSiteCopy("emptyFilterTitle", v)}
+                      />
+                      <TextField
+                        label="Ürün Bulunamadı Açıklaması"
+                        value={siteCopy.emptyFilterDesc}
+                        onChange={(v) => updateSiteCopy("emptyFilterDesc", v)}
+                      />
+                      <TextField
+                        label="Filtre Sıfırlama Butonu"
+                        value={siteCopy.emptyFilterResetLabel}
+                        onChange={(v) =>
+                          updateSiteCopy("emptyFilterResetLabel", v)
+                        }
+                      />
+                    </div>
+                  </>
+                )}
+
                 {/* ===== 6. RENK PALETİ & TEMA ===== */}
                 {section === "colors" && (
                   <>
@@ -2223,6 +2612,30 @@ function ColorRow({
           className="w-20 px-2 py-1 rounded-md border border-[#DDD4C6] text-xs font-mono uppercase"
         />
       </div>
+    </div>
+  );
+}
+
+function TextField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  return (
+    <div className="space-y-1">
+      <label className="text-[11px] font-medium text-[#5C4938] block">
+        {label}
+      </label>
+      <input
+        type="text"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="w-full px-2.5 py-1.5 rounded-lg border border-[#DDD4C6] bg-white text-xs text-[#241608] outline-none focus:border-[#A67C3B]"
+      />
     </div>
   );
 }

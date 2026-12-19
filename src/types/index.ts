@@ -186,10 +186,57 @@ export interface SiteLayoutSettings {
   whatsappStyle?: WhatsAppButtonStyle;
 }
 
+export interface FooterSettings {
+  showTrustBar: boolean;
+  trust1Title: string;
+  trust1Desc: string;
+  trust2Title: string;
+  trust2Desc: string;
+  trust3Title: string;
+  trust3Desc: string;
+  aboutText?: string;
+  whatsappLinkLabel: string;
+  instagramLinkLabel: string;
+  collectionsHeading: string;
+  infoHeading: string;
+  legalDistanceSalesLabel: string;
+  legalReturnsLabel: string;
+  legalKvkkLabel: string;
+  otherBrandHeading: string;
+  otherBrandButtonSuffix: string;
+  copyrightText: string;
+  splitViewLinkLabel: string;
+  adminLinkLabel: string;
+}
+
+export interface SiteCopySettings {
+  splitDragHint: string;
+  headerCartLabel: string;
+  searchPlaceholder: string;
+  sortFeaturedLabel: string;
+  sortPriceAscLabel: string;
+  sortPriceDescLabel: string;
+  addToCartLabel: string;
+  addedToCartLabel: string;
+  outOfStockLabel: string;
+  quickViewLabel: string;
+  discountBadgeLabel: string;
+  featuredBadgeLabel: string;
+  emptyFilterTitle: string;
+  emptyFilterDesc: string;
+  emptyFilterResetLabel: string;
+  spotlightEyebrow: string;
+  spotlightButtonLabel: string;
+  whatsappTopLabel: string;
+  whatsappMainLabel: string;
+}
+
 export interface SiteThemeSettings {
   layout: SiteLayoutSettings;
   brands: Record<BrandId, BrandThemeOverride>;
   deviceOverrides?: Partial<Record<DeviceKind, DeviceThemeOverride>>;
+  footer?: FooterSettings;
+  copy?: SiteCopySettings;
 }
 
 export interface IbanPaymentSettings {

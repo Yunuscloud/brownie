@@ -21,7 +21,7 @@ function hexWithOpacity(hex: string, opacityPercent: number): string {
 
 export function SplitHero() {
   const router = useRouter();
-  const { setActiveBrand, getBrandTheme } = useStore();
+  const { setActiveBrand, getBrandTheme, copy } = useStore();
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   // Percentage of the screen showing the LEFT brand (BROWNIE): 50% = exact half-and-half
@@ -355,7 +355,7 @@ export function SplitHero() {
       {!enteringBrand && (
         <div className="pointer-events-none absolute bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-30">
           <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#1A1006]/75 backdrop-blur-md border border-[#C5A059]/30 text-[#F8F6F2]/90 text-[10px] sm:text-[11px] tracking-[0.14em] uppercase whitespace-nowrap shadow-lg">
-            ← Sağa / Sola Kaydırın →
+            {copy.splitDragHint || "← Sağa / Sola Kaydırın →"}
           </span>
         </div>
       )}

@@ -29,6 +29,7 @@ export function Header({
     setIsCartOpen,
     setActiveBrand,
     layout,
+    copy,
     getBrandTheme,
   } = useStore();
   const theme = getBrandTheme(brand);
@@ -49,6 +50,7 @@ export function Header({
 
   return (
     <header
+      data-studio-section="header"
       className={`sticky top-0 z-40 transition-colors duration-500 ${
         headerStyle === "glass" ? "backdrop-blur-md" : ""
       }`}
@@ -214,7 +216,7 @@ export function Header({
             }}
           >
             <ShoppingBag className="w-4 h-4" style={{ color: theme.accent }} />
-            <span className="hidden sm:inline">Sepet</span>
+            <span className="hidden sm:inline">{copy.headerCartLabel || "Sepet"}</span>
             {cartCount > 0 && (
               <span
                 className="min-w-5 h-5 px-1.5 rounded-full text-[10px] font-bold flex items-center justify-center"

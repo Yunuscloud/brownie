@@ -16,7 +16,7 @@ interface ProductCardProps {
 export function ProductCard({ product, index = 0 }: ProductCardProps) {
   const [showSecondImage, setShowSecondImage] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
-  const { addToCart, layout, getBrandTheme, isFavorite, toggleFavorite } = useStore();
+  const { addToCart, layout, copy, getBrandTheme, isFavorite, toggleFavorite } = useStore();
   const theme = getBrandTheme(product.brand);
   const favorited = isFavorite(product.id);
 
@@ -163,7 +163,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
                   color: theme.isDark ? "#241608" : "#F9F2E7",
                 }}
               >
-                Özel Fiyat
+                {copy.discountBadgeLabel || "Özel Fiyat"}
               </span>
             )}
             {product.featured && !hasDiscount && (
@@ -177,7 +177,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
                   border: `1px solid ${theme.border}`,
                 }}
               >
-                Öne Çıkan
+                {copy.featuredBadgeLabel || "Öne Çıkan"}
               </span>
             )}
           </div>
@@ -205,7 +205,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
             </button>
             {outOfStock ? (
               <span className="px-2.5 py-1 rounded-full text-[10px] font-semibold uppercase tracking-[0.12em] bg-red-900/90 text-white">
-                Tükendi
+                {copy.outOfStockLabel || "Tükendi"}
               </span>
             ) : product.stock <= 5 ? (
               <span className="px-2.5 py-1 rounded-full text-[10px] font-medium backdrop-blur-md bg-black/55 text-[#F8F6F2]">
@@ -230,7 +230,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
             }}
           >
             <Eye className="w-3.5 h-3.5" />
-            <span>İncele</span>
+            <span>{copy.quickViewLabel || "İncele"}</span>
           </span>
 
           {!outOfStock && layout.showQuickAddButton && (
@@ -317,16 +317,16 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
               }}
             >
               {outOfStock ? (
-                <span>Tükendi</span>
+                <span>{copy.outOfStockLabel || "Tükendi"}</span>
               ) : justAdded ? (
                 <>
                   <Check className="w-3.5 h-3.5" />
-                  <span>Sepete Eklendi</span>
+                  <span>{copy.addedToCartLabel || "Sepete Eklendi"}</span>
                 </>
               ) : (
                 <>
                   <ShoppingBag className="w-3.5 h-3.5" />
-                  <span>Sepete Ekle</span>
+                  <span>{copy.addToCartLabel || "Sepete Ekle"}</span>
                 </>
               )}
             </button>

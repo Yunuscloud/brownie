@@ -9,13 +9,14 @@ import { buildSupportWhatsAppUrl } from "@/lib/whatsapp";
 import { formatPrice } from "@/lib/utils";
 
 export function Footer({ brand }: { brand: BrandId }) {
-  const { settings, layout, getBrandTheme } = useStore();
+  const { settings, layout, footer, getBrandTheme } = useStore();
   const theme = getBrandTheme(brand);
   const otherBrand: BrandId = brand === "brownie" ? "brownie-bag" : "brownie";
   const otherTheme = getBrandTheme(otherBrand);
 
   return (
     <footer
+      data-studio-section="footer"
       className="mt-20 transition-colors duration-500"
       style={{
         backgroundColor: theme.surface,
@@ -24,69 +25,80 @@ export function Footer({ brand }: { brand: BrandId }) {
       }}
     >
       {/* Trust Pillars */}
-      <div className="border-b" style={{ borderColor: theme.border }}>
-        <div
-          className="mx-auto px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 md:grid-cols-3 gap-6"
-          style={{ maxWidth: `${layout.containerMaxWidth}px` }}
-        >
-          <div className="flex items-center gap-3.5">
-            <div
-              className="w-11 h-11 rounded-full flex items-center justify-center shrink-0"
-              style={{
-                backgroundColor: theme.bg,
-                border: `1px solid ${theme.border}`,
-                color: theme.accent,
-              }}
-            >
-              <Truck className="w-5 h-5" />
+      {footer.showTrustBar && (
+        <div className="border-b" style={{ borderColor: theme.border }}>
+          <div
+            className="mx-auto px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 md:grid-cols-3 gap-6"
+            style={{ maxWidth: `${layout.containerMaxWidth}px` }}
+          >
+            <div className="flex items-center gap-3.5">
+              <div
+                className="w-11 h-11 rounded-full flex items-center justify-center shrink-0"
+                style={{
+                  backgroundColor: theme.bg,
+                  border: `1px solid ${theme.border}`,
+                  color: theme.accent,
+                }}
+              >
+                <Truck className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold">
+                  {footer.trust1Title || "Sigortalı Hızlı Kargo"}
+                </p>
+                <p className="text-xs opacity-75">
+                  {formatPrice(settings.freeShippingLimit)}{" "}
+                  {footer.trust1Desc || "üzeri siparişlerde ücretsiz teslimat"}
+                </p>
+              </div>
             </div>
-            <div>
-              <p className="text-sm font-semibold">Sigortalı Hızlı Kargo</p>
-              <p className="text-xs opacity-75">
-                {formatPrice(settings.freeShippingLimit)} üzeri siparişlerde ücretsiz teslimat
-              </p>
-            </div>
-          </div>
 
-          <div className="flex items-center gap-3.5">
-            <div
-              className="w-11 h-11 rounded-full flex items-center justify-center shrink-0"
-              style={{
-                backgroundColor: theme.bg,
-                border: `1px solid ${theme.border}`,
-                color: theme.accent,
-              }}
-            >
-              <ShieldCheck className="w-5 h-5" />
+            <div className="flex items-center gap-3.5">
+              <div
+                className="w-11 h-11 rounded-full flex items-center justify-center shrink-0"
+                style={{
+                  backgroundColor: theme.bg,
+                  border: `1px solid ${theme.border}`,
+                  color: theme.accent,
+                }}
+              >
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold">
+                  {footer.trust2Title || "Güvenli Alışveriş"}
+                </p>
+                <p className="text-xs opacity-75">
+                  {footer.trust2Desc ||
+                    "SSL korumalı ödeme ve güvenli sipariş altyapısı"}
+                </p>
+              </div>
             </div>
-            <div>
-              <p className="text-sm font-semibold">Güvenli Alışveriş</p>
-              <p className="text-xs opacity-75">
-                SSL korumalı ödeme ve güvenli sipariş altyapısı
-              </p>
-            </div>
-          </div>
 
-          <div className="flex items-center gap-3.5">
-            <div
-              className="w-11 h-11 rounded-full flex items-center justify-center shrink-0"
-              style={{
-                backgroundColor: theme.bg,
-                border: `1px solid ${theme.border}`,
-                color: theme.accent,
-              }}
-            >
-              <MessageCircle className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="text-sm font-semibold">Kişisel Concierge Sipariş</p>
-              <p className="text-xs opacity-75">
-                WhatsApp üzerinden anında ürün fotoğrafı ve hızlı sipariş
-              </p>
+            <div className="flex items-center gap-3.5">
+              <div
+                className="w-11 h-11 rounded-full flex items-center justify-center shrink-0"
+                style={{
+                  backgroundColor: theme.bg,
+                  border: `1px solid ${theme.border}`,
+                  color: theme.accent,
+                }}
+              >
+                <MessageCircle className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold">
+                  {footer.trust3Title || "Kişisel Concierge Sipariş"}
+                </p>
+                <p className="text-xs opacity-75">
+                  {footer.trust3Desc ||
+                    "WhatsApp üzerinden anında ürün fotoğrafı ve hızlı sipariş"}
+                </p>
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* Main Footer Grid */}
       <div
@@ -102,7 +114,7 @@ export function Footer({ brand }: { brand: BrandId }) {
             />
           </div>
           <p className="text-sm leading-relaxed max-w-md opacity-80">
-            {theme.description}
+            {footer.aboutText?.trim() ? footer.aboutText : theme.description}
           </p>
           <div className="flex flex-wrap items-center gap-4 pt-1">
             <a
@@ -112,7 +124,7 @@ export function Footer({ brand }: { brand: BrandId }) {
               className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] underline underline-offset-4"
               style={{ color: theme.accent }}
             >
-              WhatsApp Sipariş Hattı
+              {footer.whatsappLinkLabel || "WhatsApp Sipariş Hattı"}
             </a>
             {settings.storeEmail && (
               <a
@@ -131,14 +143,16 @@ export function Footer({ brand }: { brand: BrandId }) {
                 className="inline-flex items-center gap-1.5 text-xs opacity-80 hover:opacity-100 transition-opacity"
               >
                 <Instagram className="w-3.5 h-3.5" style={{ color: theme.accent }} />
-                <span>Instagram</span>
+                <span>{footer.instagramLinkLabel || "Instagram"}</span>
               </a>
             )}
           </div>
         </div>
 
         <div className="md:col-span-2 space-y-3">
-          <h4 className="font-serif text-lg font-semibold">Koleksiyonlar</h4>
+          <h4 className="font-serif text-lg font-semibold">
+            {footer.collectionsHeading || "Koleksiyonlar"}
+          </h4>
           <ul className="space-y-2 text-sm opacity-80">
             {theme.categories.map((cat) => (
               <li key={cat}>
@@ -154,28 +168,32 @@ export function Footer({ brand }: { brand: BrandId }) {
         </div>
 
         <div className="md:col-span-2 space-y-3">
-          <h4 className="font-serif text-lg font-semibold">Bilgi &amp; Güven</h4>
+          <h4 className="font-serif text-lg font-semibold">
+            {footer.infoHeading || "Bilgi & Güven"}
+          </h4>
           <ul className="space-y-2 text-sm opacity-80">
             <li>
               <Link href="/mesafeli-satis" className="hover:opacity-100 transition-opacity">
-                Mesafeli Satış Sözleşmesi
+                {footer.legalDistanceSalesLabel || "Mesafeli Satış Sözleşmesi"}
               </Link>
             </li>
             <li>
               <Link href="/iade-ve-degisim" className="hover:opacity-100 transition-opacity">
-                İade &amp; Değişim Koşulları
+                {footer.legalReturnsLabel || "İade & Değişim Koşulları"}
               </Link>
             </li>
             <li>
               <Link href="/kvkk" className="hover:opacity-100 transition-opacity">
-                KVKK &amp; Gizlilik Politikası
+                {footer.legalKvkkLabel || "KVKK & Gizlilik Politikası"}
               </Link>
             </li>
           </ul>
         </div>
 
         <div className="md:col-span-3 space-y-3">
-          <h4 className="font-serif text-lg font-semibold">Diğer Dünyamız</h4>
+          <h4 className="font-serif text-lg font-semibold">
+            {footer.otherBrandHeading || "Diğer Dünyamız"}
+          </h4>
           <p className="text-xs opacity-75 leading-relaxed">
             {otherTheme.tagline}
           </p>
@@ -189,7 +207,7 @@ export function Footer({ brand }: { brand: BrandId }) {
               border: `1px solid ${otherTheme.accent}`,
             }}
           >
-            {otherTheme.displayName} Keşfet
+            {otherTheme.displayName} {footer.otherBrandButtonSuffix || "Keşfet"}
           </Link>
         </div>
       </div>
@@ -205,18 +223,19 @@ export function Footer({ brand }: { brand: BrandId }) {
         >
           <p>
             © {new Date().getFullYear()}{" "}
-            {settings.storeName || `${theme.displayName} & ${otherTheme.displayName}`}. Tüm hakları saklıdır.
+            {settings.storeName || `${theme.displayName} & ${otherTheme.displayName}`}.{" "}
+            {footer.copyrightText || "Tüm hakları saklıdır."}
           </p>
           <div className="flex items-center gap-5">
             <Link href="/" className="hover:opacity-100">
-              Çift Vitrin
+              {footer.splitViewLinkLabel || "Çift Vitrin"}
             </Link>
             <Link
               href="/admin"
               className="inline-flex items-center gap-1 hover:opacity-100"
             >
               <Lock className="w-3 h-3" />
-              Yönetim Paneli
+              {footer.adminLinkLabel || "Yönetim Paneli"}
             </Link>
           </div>
         </div>

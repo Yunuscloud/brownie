@@ -13,14 +13,18 @@ import {
   CartItem,
   DeviceKind,
   DiscountCoupon,
+  FooterSettings,
   Product,
+  SiteCopySettings,
   SiteLayoutSettings,
   StoreSettings,
 } from "@/types";
 import {
   DEFAULT_COUPONS,
+  DEFAULT_FOOTER_SETTINGS,
   DEFAULT_LAYOUT_SETTINGS,
   DEFAULT_SETTINGS,
+  DEFAULT_SITE_COPY,
   SEED_PRODUCTS,
 } from "@/lib/seedData";
 import { BRANDS, BrandConfig } from "@/lib/brands";
@@ -54,6 +58,8 @@ interface StoreContextValue {
   removeCoupon: () => void;
   discountAmount: number;
   layout: SiteLayoutSettings;
+  footer: FooterSettings;
+  copy: SiteCopySettings;
   getBrandTheme: (brand: BrandId) => BrandConfig;
   favorites: string[];
   toggleFavorite: (productId: string) => void;
@@ -391,6 +397,21 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     computeDevice();
     window.addEventListener("resize", computeDevice);
 
+    let highlightTimer: number | null = null;
+    let lastHighlightedEl: HTMLElement | null = null;
+
+    const clearHighlight = () => {
+      if (lastHighlightedEl) {
+        lastHighlightedEl.style.outline = "";
+        lastHighlightedEl.style.outlineOffset = "";
+        lastHighlightedEl = null;
+      }
+      if (highlightTimer) {
+        window.clearTimeout(highlightTimer);
+        highlightTimer = null;
+      }
+    };
+
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== window.location.origin) return;
       const data = event.data;
@@ -402,6 +423,30 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           data.previewDevice === "mobile"
         ) {
           setPreviewDeviceOverride(data.previewDevice);
+        }
+      } else if (data && data.type === "BROWNIE_PREVIEW_SCROLL" && data.section) {
+        const targetId = String(data.section);
+        clearHighlight();
+
+        if (targetId === "header") {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        const el = document.querySelector<HTMLElement>(
+          `[data-studio-section="${targetId}"]`
+        );
+        if (el) {
+          if (targetId !== "header" && targetId !== "whatsapp") {
+            el.scrollIntoView({
+              behavior: "smooth",
+              block: targetId === "footer" ? "end" : "center",
+            });
+          }
+          el.style.outline = "2px solid #C5A059";
+          el.style.outlineOffset = "-2px";
+          el.style.transition = "outline 0.25s ease";
+          lastHighlightedEl = el;
+          highlightTimer = window.setTimeout(clearHighlight, 1600);
         }
       }
     };
@@ -420,6 +465,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
 
     return () => {
+      clearHighlight();
       window.removeEventListener("resize", computeDevice);
       window.removeEventListener("message", onMessage);
     };
@@ -481,6 +527,22 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         deviceOverride.whatsappPosition ?? base.whatsappPosition,
     };
   }, [rawSettings.theme?.layout, deviceOverride, activeDevice]);
+
+  const footer = useMemo<FooterSettings>(
+    () => ({
+      ...DEFAULT_FOOTER_SETTINGS,
+      ...(rawSettings.theme?.footer || {}),
+    }),
+    [rawSettings.theme?.footer]
+  );
+
+  const copy = useMemo<SiteCopySettings>(
+    () => ({
+      ...DEFAULT_SITE_COPY,
+      ...(rawSettings.theme?.copy || {}),
+    }),
+    [rawSettings.theme?.copy]
+  );
 
   const getBrandTheme = useCallback(
     (brand: BrandId): BrandConfig => {
@@ -562,6 +624,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       removeCoupon,
       discountAmount,
       layout,
+      footer,
+      copy,
       getBrandTheme,
       favorites,
       toggleFavorite,
@@ -593,6 +657,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       removeCoupon,
       discountAmount,
       layout,
+      footer,
+      copy,
       getBrandTheme,
       favorites,
       toggleFavorite,

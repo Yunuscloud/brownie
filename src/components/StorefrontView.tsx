@@ -25,6 +25,7 @@ export function StorefrontView({ brand }: StorefrontViewProps) {
     loadingProducts,
     setActiveBrand,
     layout,
+    copy,
     getBrandTheme,
     favorites,
   } = useStore();
@@ -123,6 +124,7 @@ export function StorefrontView({ brand }: StorefrontViewProps) {
 
         {/* Editorial Hero Banner */}
         <section
+          data-studio-section="hero"
           className="relative overflow-hidden border-b"
           style={{ borderColor: theme.border }}
         >
@@ -204,6 +206,7 @@ export function StorefrontView({ brand }: StorefrontViewProps) {
           !showFavoritesOnly &&
           selectedCategory === theme.allCategoryLabel && (
             <section
+              data-studio-section="showcase"
               className="mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-2"
               style={{ maxWidth: `${layout.containerMaxWidth}px` }}
             >
@@ -312,6 +315,7 @@ export function StorefrontView({ brand }: StorefrontViewProps) {
 
         {/* Filter & Search Bar */}
         <section
+          data-studio-section="categories"
           className="mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-4"
           style={{ maxWidth: `${layout.containerMaxWidth}px` }}
         >
@@ -357,7 +361,7 @@ export function StorefrontView({ brand }: StorefrontViewProps) {
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Koleksiyonda ara..."
+                    placeholder={copy.searchPlaceholder || "Koleksiyonda ara..."}
                     className="w-full pl-9 pr-3.5 py-2 text-xs outline-none transition-colors"
                     style={{
                       borderRadius: `${layout.buttonBorderRadius}px`,
@@ -389,9 +393,9 @@ export function StorefrontView({ brand }: StorefrontViewProps) {
                       color: theme.text,
                     }}
                   >
-                    <option value="featured">Öne Çıkanlar</option>
-                    <option value="price-asc">Fiyat: Artan</option>
-                    <option value="price-desc">Fiyat: Azalan</option>
+                    <option value="featured">{copy.sortFeaturedLabel || "Öne Çıkanlar"}</option>
+                    <option value="price-asc">{copy.sortPriceAscLabel || "Fiyat: Artan"}</option>
+                    <option value="price-desc">{copy.sortPriceDescLabel || "Fiyat: Azalan"}</option>
                   </select>
                 </div>
               </div>
@@ -401,6 +405,7 @@ export function StorefrontView({ brand }: StorefrontViewProps) {
 
         {/* Product Grid */}
         <section
+          data-studio-section="cards"
           className="mx-auto px-4 sm:px-6 lg:px-8 py-6"
           style={{ maxWidth: `${layout.containerMaxWidth}px` }}
         >
@@ -431,9 +436,12 @@ export function StorefrontView({ brand }: StorefrontViewProps) {
                 border: `1px solid ${theme.border}`,
               }}
             >
-              <p className="font-serif text-2xl">Bu filtreye uygun ürün bulunamadı.</p>
+              <p className="font-serif text-2xl">
+                {copy.emptyFilterTitle || "Bu filtreye uygun ürün bulunamadı."}
+              </p>
               <p className="text-sm opacity-75">
-                Farklı bir kategori seçebilir veya aramayı temizleyebilirsiniz.
+                {copy.emptyFilterDesc ||
+                  "Farklı bir kategori seçebilir veya aramayı temizleyebilirsiniz."}
               </p>
               <button
                 type="button"
@@ -448,7 +456,7 @@ export function StorefrontView({ brand }: StorefrontViewProps) {
                   color: theme.isDark ? "#241608" : "#F9F2E7",
                 }}
               >
-                Tüm Ürünleri Göster
+                {copy.emptyFilterResetLabel || "Tüm Ürünleri Göster"}
               </button>
             </div>
           ) : (
@@ -483,6 +491,7 @@ export function StorefrontView({ brand }: StorefrontViewProps) {
                 : spotlight.price;
             return (
               <section
+                data-studio-section="copy"
                 className="mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-4"
                 style={{ maxWidth: `${layout.containerMaxWidth}px` }}
               >
@@ -507,7 +516,7 @@ export function StorefrontView({ brand }: StorefrontViewProps) {
                       className="text-xs font-medium uppercase tracking-[0.18em]"
                       style={{ color: theme.accent }}
                     >
-                      İmza Parça — {spotlight.category}
+                      {copy.spotlightEyebrow || "İmza Parça"} — {spotlight.category}
                     </p>
                     <h2 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-medium leading-tight">
                       {spotlight.title}
@@ -540,7 +549,7 @@ export function StorefrontView({ brand }: StorefrontViewProps) {
                           color: theme.isDark ? "#241608" : "#F9F2E7",
                         }}
                       >
-                        Parçayı İncele
+                        {copy.spotlightButtonLabel || "Parçayı İncele"}
                       </Link>
                     </div>
                   </div>
