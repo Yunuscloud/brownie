@@ -1917,11 +1917,12 @@ export function ThemeEditorPanel({
                       label="Kart Hover Animasyonu (Mouse Üstüne Gelince)"
                       value={baseLayout.cardHoverAnimation || "zoom"}
                       options={[
-                        { value: "zoom", label: "Yakınlaşma" },
-                        { value: "lift", label: "Yükselme" },
-                        { value: "glow", label: "Altın Işıltı" },
-                        { value: "tilt", label: "3D Eğim" },
-                        { value: "minimal", label: "Sade" },
+                        { value: "none", label: "Animasyon Yok" },
+                        { value: "zoom", label: "Sinematik Yakınlaşma" },
+                        { value: "lift", label: "Lüks Yükselme" },
+                        { value: "glow", label: "Altın Hare & Işıltı" },
+                        { value: "tilt", label: "3D Perspektif Eğim" },
+                        { value: "frame", label: "Altın Çerçeve" },
                       ]}
                       onChange={(v) =>
                         updateGlobalLayout(
@@ -1930,6 +1931,52 @@ export function ThemeEditorPanel({
                         )
                       }
                     />
+
+                    {/* Instant Interactive Card Hover Test Preview */}
+                    <div className="p-3 rounded-xl border border-[#EAE3D7] bg-[#FAF6F0] space-y-2">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-[#7A6857] block">
+                        Seçili Kart Animasyonunu Test Et (Kartın Üstüne Gel)
+                      </span>
+                      <div
+                        className={`group rounded-xl p-2 cursor-pointer card-anim-${
+                          baseLayout.cardHoverAnimation || "zoom"
+                        }`}
+                        style={{
+                          backgroundColor: brandOverride.surface,
+                          border: `1px solid ${brandOverride.accent}44`,
+                        }}
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="card-media-wrap w-14 h-16 rounded-lg overflow-hidden shrink-0">
+                            <img
+                              src={brandOverride.heroImage}
+                              alt="Kart Önizleme"
+                              className="card-media-img w-full h-full object-cover"
+                            />
+                          </div>
+                          <div className="min-w-0">
+                            <p
+                              className="text-[10px] uppercase tracking-wider font-semibold"
+                              style={{ color: brandOverride.accent }}
+                            >
+                              {brandOverride.displayName}
+                            </p>
+                            <p
+                              className="font-serif text-xs font-medium truncate"
+                              style={{ color: brandOverride.text }}
+                            >
+                              Örnek Lüks Ürün Kartı
+                            </p>
+                            <p
+                              className="text-[11px] font-semibold mt-0.5"
+                              style={{ color: brandOverride.text }}
+                            >
+                              3.290 TL
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
 
                     <OptionGrid
                       label="Buton Hover Animasyonu"
@@ -2209,6 +2256,27 @@ export function ThemeEditorPanel({
                           value={footerSettings.trust1Title}
                           onChange={(v) => updateFooterSetting("trust1Title", v)}
                         />
+                        <div className="space-y-1">
+                          <label className="text-[11px] font-medium text-[#5C4938] block">
+                            Ücretsiz Kargo Limiti (TL) — Sepet &amp; Alt Bilgi
+                          </label>
+                          <input
+                            type="number"
+                            min={0}
+                            step={50}
+                            value={settings.freeShippingLimit}
+                            onChange={(e) =>
+                              onChange({
+                                ...settings,
+                                freeShippingLimit: Math.max(
+                                  0,
+                                  Number(e.target.value) || 0
+                                ),
+                              })
+                            }
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-[#DDD4C6] bg-white text-xs font-semibold text-[#241608] outline-none focus:border-[#A67C3B]"
+                          />
+                        </div>
                         <TextField
                           label="1. Kutu Açıklama (Limitten sonraki yazı)"
                           value={footerSettings.trust1Desc}

@@ -67,22 +67,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
   const btnAnim = layout.buttonHoverAnimation || "shine";
   const cardStyle = layout.cardStyle || "clean";
 
-  const cardHoverClass =
-    hoverAnim === "lift"
-      ? "hover:-translate-y-2 hover:shadow-2xl"
-      : hoverAnim === "glow"
-      ? "hover:ring-2 hover:ring-[#C5A059]/60 hover:shadow-[0_0_28px_rgba(197,160,89,0.28)]"
-      : hoverAnim === "tilt"
-      ? "hover:-translate-y-1 hover:rotate-[0.6deg] hover:shadow-xl"
-      : "";
-
-  const imgHoverClass =
-    hoverAnim === "minimal"
-      ? ""
-      : hoverAnim === "zoom"
-      ? "group-hover:scale-108"
-      : "group-hover:scale-104";
-
+  const cardHoverClass = `card-anim-${hoverAnim}`;
   const btnHoverClass = `btn-anim-${btnAnim}`;
 
   const hasCardFrame =
@@ -95,7 +80,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
       initial={{ opacity: 0, y: 18 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45, delay: Math.min(index * 0.06, 0.3) }}
-      className={`group flex flex-col h-full transition-all duration-300 ${cardHoverClass}`}
+      className={`group flex flex-col h-full ${cardHoverClass}`}
       style={{
         padding: effectiveCardPadding > 0 ? `${effectiveCardPadding}px` : undefined,
         backgroundColor: hasCardFrame ? theme.surface : undefined,
@@ -111,9 +96,11 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
     >
       <Link
         href={`/product/${product.id}`}
-        onMouseEnter={() => setShowSecondImage(true)}
+        onMouseEnter={() => {
+          if (hoverAnim !== "none") setShowSecondImage(true);
+        }}
         onMouseLeave={() => setShowSecondImage(false)}
-        className={`relative ${aspectClass} w-full overflow-hidden block transition-all duration-500`}
+        className={`card-media-wrap relative ${aspectClass} w-full overflow-hidden block`}
         style={{
           backgroundColor: theme.surface,
           border: `1px solid ${theme.border}`,
@@ -125,21 +112,21 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
           src={primaryImage}
           alt={product.title}
           loading="lazy"
-          className={`absolute inset-0 w-full h-full object-cover transition-all duration-700 ease-out ${
-            showSecondImage && secondaryImage !== primaryImage
-              ? "opacity-0 scale-105"
-              : `opacity-100 ${imgHoverClass}`
+          className={`card-media-img absolute inset-0 w-full h-full object-cover ${
+            showSecondImage && secondaryImage !== primaryImage && hoverAnim !== "none"
+              ? "opacity-0"
+              : "opacity-100"
           }`}
         />
 
         {/* Secondary Angle Image on Hover */}
-        {secondaryImage !== primaryImage && (
+        {secondaryImage !== primaryImage && hoverAnim !== "none" && (
           <img
             src={secondaryImage}
             alt={`${product.title} - detay görünüm`}
             loading="lazy"
-            className={`absolute inset-0 w-full h-full object-cover transition-all duration-700 ease-out ${
-              showSecondImage ? "opacity-100 scale-105" : "opacity-0 scale-100"
+            className={`card-media-img absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ${
+              showSecondImage ? "opacity-100" : "opacity-0"
             }`}
           />
         )}

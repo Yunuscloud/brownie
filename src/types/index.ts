@@ -142,7 +142,13 @@ export interface BrandThemeOverride {
 }
 
 export type DeviceKind = "desktop" | "tablet" | "mobile";
-export type CardHoverAnimation = "zoom" | "lift" | "glow" | "tilt" | "minimal";
+export type CardHoverAnimation =
+  | "none"
+  | "zoom"
+  | "lift"
+  | "glow"
+  | "tilt"
+  | "frame";
 export type ButtonHoverAnimation =
   | "none"
   | "shine"
